@@ -1,5 +1,5 @@
 (function () {
-    const TRANSLATION_VERSION = '20261114-3';
+    const TRANSLATION_VERSION = '20261130-1';
     const pageName = location.pathname.split('/').pop() || 'index.html';
     const translationBundle = pageName.replace(/\.html$/, '.json');
     const PROJECT_PREFERENCES_KEY = 'bibleReaderPreferencesV1';

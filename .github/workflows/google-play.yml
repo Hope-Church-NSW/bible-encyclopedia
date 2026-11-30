@@ -4,9 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       version_code:
-        description: Android versionCode (must be greater than every Play Console build)
+        description: Candidate from release-versions.json; must exceed the latest checked Play Console versionCode
         required: true
-        default: '14'
+        default: '15'
+        type: string
+      version_name:
+        description: Android app versionName
+        required: true
+        default: '1.9'
         type: string
       track:
         description: Google Play release track
@@ -38,9 +43,21 @@ jobs:
       - name: Validate version code
         env:
           VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
         run: |
+          if ! jq -e '.storeVersionsVerified == true' release-versions.json > /dev/null; then
+            echo "::error::Verify the latest store builds and set storeVersionsVerified to true in release-versions.json."
+            exit 1
+          fi
+          CONFIG_VERSION_CODE="$(jq -er '.android.versionCode | select(type == "number")' release-versions.json)"
+          CONFIG_VERSION_NAME="$(jq -er '.android.versionName | select(type == "string")' release-versions.json)"
+          LATEST_VERSION_CODE="$(jq -er '.latestKnownBuilds.androidVersionCode | select(type == "number")' release-versions.json)"
+          test "$VERSION_CODE" = "$CONFIG_VERSION_CODE"
+          test "$VERSION_NAME" = "$CONFIG_VERSION_NAME"
+          [[ "$VERSION_NAME" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]
           [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]
-          test "$VERSION_CODE" -gt 13
+          test "$VERSION_CODE" -gt "$LATEST_VERSION_CODE"
+          test "$VERSION_CODE" -le 2100000000
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -92,6 +109,7 @@ jobs:
           BIBLE_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           BIBLE_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
           BIBLE_VERSION_CODE: ${{ inputs.version_code }}
+          BIBLE_VERSION_NAME: ${{ inputs.version_name }}
         working-directory: android
         run: ./gradlew bundleRelease --no-daemon --console=plain
 

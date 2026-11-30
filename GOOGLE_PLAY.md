@@ -8,26 +8,44 @@ treats this ID as permanent after the first release.
 Install Android Studio with Android SDK 36 and a Java 21 JDK. Open the `android`
 directory once in Android Studio so Gradle can install any missing SDK packages.
 
-## Create the upload key once
+## Build a signed bundle locally on Windows
 
-Keep the keystore outside this repository and back it up securely:
+Keep the Play upload keystore outside this repository and maintain a secure
+backup. The Windows release script currently expects
+`$HOME\bible-encyclopedia-upload-reset-2026-11-v2.jks` and the alias
+`bible-upload-2026-11-v2`. Use this key only after confirming that Play Console
+has activated it as the app's upload key.
+
+Run the interactive release script:
 
 ```powershell
-keytool -genkeypair -v -keystore "$HOME\bible-encyclopedia-upload.jks" -alias bible-upload -keyalg RSA -keysize 2048 -validity 10000
+npm.cmd run android:release
 ```
 
-Set the signing values in the terminal used for the release build:
+The script reads Android's `versionName` and `versionCode` from
+`release-versions.json`, then prompts for the keystore and key passwords using
+secure input. The saved version values are candidates based on the project
+settings. Release builds are blocked until `storeVersionsVerified` is set to
+`true` after checking that the numbers exceed the latest builds in both
+consoles. If you change the candidate values, update the file and verify them
+again. Do not put passwords in shell commands, source files, chat, or logs. The
+script clears its temporary password environment values when it finishes.
 
-```powershell
-$env:BIBLE_RELEASE_STORE_FILE = "$HOME\bible-encyclopedia-upload.jks"
-$env:BIBLE_RELEASE_STORE_PASSWORD = "your-store-password"
-$env:BIBLE_RELEASE_KEY_ALIAS = "bible-upload"
-$env:BIBLE_RELEASE_KEY_PASSWORD = "your-key-password"
-npm.cmd run android:bundle
-```
+The same file records the iOS marketing version and build number.
+`storeVersionsVerified` is `true` for the candidates checked above. Both
+workflows validate that selected values match this file and exceed the latest
+builds recorded in `latestKnownBuilds`; set the flag back to `false` whenever
+those values need to be rechecked.
 
 The signed bundle is created at
 `android/app/build/outputs/bundle/release/app-release.aab`.
+
+On 30 November 2026, the latest observed Play production versionCode was 14 and
+the latest App Store Connect TestFlight build was 26. The candidate Android
+versionCode 15 and iOS build number 27 are recorded in `release-versions.json`;
+release checks require each candidate to exceed its corresponding recorded
+store build. Recheck both consoles and update `latestKnownBuilds` and
+`storeVersionsCheckedAt` before preparing a later release.
 
 ## If the upload-key password is lost
 
@@ -46,13 +64,15 @@ Play track. Configure these GitHub Actions secrets before running it:
 
 - `ANDROID_UPLOAD_KEYSTORE_BASE64`: the upload keystore encoded as base64
 - `ANDROID_UPLOAD_STORE_PASSWORD`: the upload keystore password
-- `ANDROID_UPLOAD_KEY_ALIAS`: normally `bible-upload`
+- `ANDROID_UPLOAD_KEY_ALIAS`: the alias belonging to the configured upload keystore
 - `ANDROID_UPLOAD_KEY_PASSWORD`: the upload key password
 - `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`: the complete Play Console service-account JSON
 
 In Play Console, grant the service account release access to this app. Run the
-workflow manually, enter a `versionCode` greater than every build already in
-Play Console, and use the `internal` track before promoting the release.
+workflow manually and use the `internal` track before promoting the release.
+The version code and version name default to the candidates in
+`release-versions.json`. Confirm they exceed the latest Play Console build;
+update the file and verify the values again if they do not.
 
 ## Play Console
 

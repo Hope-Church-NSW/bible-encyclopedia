@@ -1,9 +1,16 @@
-const CACHE_NAME = 'bible-encyclopedia-v34';
+const CACHE_NAME = 'bible-encyclopedia-v40';
 const CORE_ASSETS = [
-  './',
   'index.html',
   'studies.html',
   'bible.html',
+  'bible-reading-plan.html',
+  'assets/bible-reading-plan.js',
+  'assets/bible-reading-plan-ui.js',
+  'assets/open-bible-story-localization.js',
+  'open-bible-stories.html',
+  'interactive-bible-lessons.html',
+  'assets/open-bible-stories.json',
+  'assets/open-bible-lessons.js',
   'assets/project-header-runtime.css',
   'assets/project-header.css',
   'assets/project-header-runtime.js',
@@ -70,8 +77,83 @@ async function cachePublishedSite() {
   await cache.put(readyMarker, new Response(new Date().toISOString()));
 }
 
+async function cacheCreationLesson(port) {
+  const assets = [
+    'interactive-bible-lessons.html',
+    'assets/lesson-media/creation/creation-01.jpg',
+    'assets/lesson-media/creation/creation-02.jpg',
+    'assets/lesson-media/creation/creation-03.jpg',
+    'assets/lesson-media/creation/creation-04.jpg'
+  ];
+  const cache = await caches.open(CACHE_NAME);
+
+  for (let index = 0; index < assets.length; index += 1) {
+    const url = scopedUrl(assets[index]);
+    if (!await cache.match(url)) {
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`Offline lesson asset returned ${response.status}`);
+      await cache.put(url, response);
+    }
+    port?.postMessage({ type: 'progress', completed: index + 1, total: assets.length });
+  }
+
+  port?.postMessage({ type: 'complete' });
+}
+
+async function cacheOpenBibleStory(storyId, port) {
+  if (!Number.isInteger(storyId) || storyId < 2 || storyId > 50) {
+    throw new Error('The requested story number is invalid');
+  }
+  const dataResponse = await fetch(scopedUrl('assets/open-bible-stories.json'), { cache: 'no-store' });
+  if (!dataResponse.ok) throw new Error(`Story data returned HTTP ${dataResponse.status}`);
+  const data = await dataResponse.json();
+  const story = data.stories?.find((item) => item.id === storyId);
+  if (!story || !Array.isArray(story.frames) || story.frames.length !== 4) {
+    throw new Error(`Story ${storyId} is missing four lesson frames`);
+  }
+
+  const assets = [
+    'interactive-bible-lessons.html',
+    'assets/open-bible-stories.json',
+    'assets/open-bible-lessons.js',
+    ...story.frames.map((frame) => frame.image)
+  ];
+  if (assets.slice(3).some((asset) =>
+    typeof asset !== 'string'
+    || !/^assets\/lesson-media\/open-bible-stories\/\d{2}-\d{2}\.jpg$/.test(asset)
+  )) {
+    throw new Error(`Story ${storyId} contains an invalid image path`);
+  }
+  const cache = await caches.open(CACHE_NAME);
+
+  for (let index = 0; index < assets.length; index += 1) {
+    const url = safeAssetUrl(assets[index]);
+    if (!url) throw new Error('The story contains an unsafe offline asset path');
+    if (!await cache.match(url)) {
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`Offline story asset returned ${response.status}`);
+      await cache.put(url, response);
+    }
+    port?.postMessage({ type: 'progress', completed: index + 1, total: assets.length });
+  }
+
+  port?.postMessage({ type: 'complete' });
+}
+
 self.addEventListener('message', (event) => {
   if (event.data === 'CACHE_PUBLISHED_SITE') event.waitUntil(cachePublishedSite());
+  if (event.data === 'CACHE_CREATION_LESSON') {
+    event.waitUntil(cacheCreationLesson(event.ports[0]).catch((error) => {
+      console.error('Unable to cache the creation lesson.', error);
+      event.ports[0]?.postMessage({ type: 'error', message: 'تعذر حفظ حزمة الدرس. تحقق من اتصال الإنترنت وحاول مجددًا.' });
+    }));
+  }
+  if (event.data?.type === 'CACHE_OPEN_BIBLE_STORY') {
+    event.waitUntil(cacheOpenBibleStory(event.data.storyId, event.ports[0]).catch((error) => {
+      console.error('Unable to cache the selected Open Bible Story.', error);
+      event.ports[0]?.postMessage({ type: 'error', message: 'تعذر حفظ القصة. تحقق من اتصال الإنترنت وحاول مجددًا.' });
+    }));
+  }
 });
 
 self.addEventListener('fetch', (event) => {

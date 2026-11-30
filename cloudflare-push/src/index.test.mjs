@@ -7,6 +7,14 @@ import worker, {
   sendDailyVerseNotifications
 } from './index.mjs';
 import { getDailyVerseForDate, getSydneyDateParts } from '../../assets/daily-verses.mjs';
+import '../../assets/bible-reading-plan.js';
+const {
+  BIBLE_BOOKS,
+  chaptersForDay,
+  formatReadingReferences,
+  getPlanDay,
+  getReadingForDate
+} = globalThis.HOPE_BIBLE_READING_PLAN;
 
 class MemoryKV {
   values = new Map();
@@ -40,6 +48,21 @@ function dailySubscriptionRequest(path, token, details = {}) {
     body: JSON.stringify({ token, ...details })
   });
 }
+
+test('annual reading plan covers all 1,189 chapters in canonical order', () => {
+  const chapters = Array.from({ length: 365 }, (_, index) => chaptersForDay(index + 1)).flat();
+  assert.equal(BIBLE_BOOKS.length, 66);
+  assert.equal(chapters.length, 1189);
+  assert.deepEqual(chapters[0], { book: '01-gen', chapter: 1 });
+  assert.deepEqual(chapters[1188], { book: '66-Revelation', chapter: 22 });
+  assert.equal(chaptersForDay(1).length, 4);
+  assert.equal(chaptersForDay(94).length, 4);
+  assert.equal(chaptersForDay(95).length, 3);
+  assert.equal(chaptersForDay(366).length, 0);
+  assert.equal(formatReadingReferences(chaptersForDay(1), 'ar'), 'التكوين 1–4');
+  assert.equal(getPlanDay('2024-02-28', '2024-03-01'), 3);
+  assert.equal(getPlanDay('2024-02-31', '2024-03-01'), null);
+});
 
 test('detects an active channel stream by video details', () => {
   const html = '"videoDetails":{"videoId":"abcdefghijk"},"isLiveNow":true';
@@ -215,6 +238,61 @@ test('daily unsubscribe removes consented token from future sends', async () => 
   );
   assert.equal(result.sent, 0);
   assert.equal(sends, 0);
+});
+
+test('reading-plan subscriptions combine with daily verse notifications and preserve independent consent', async () => {
+  const state = new MemoryKV();
+  const env = { ALLOWED_ORIGINS: 'https://hchurchbible.org', PUSH_STATE: state };
+  const token = 'p'.repeat(120);
+  const subscribe = await worker.fetch(dailySubscriptionRequest('reading-plan-subscribe', token, {
+    language: 'ar',
+    platform: 'native',
+    startDate: '2026-10-04'
+  }), env);
+  assert.equal(subscribe.status, 200);
+
+  const messages = [];
+  const dayOne = await sendDailyVerseNotifications(
+    env,
+    new Date('2026-10-03T22:00:00Z'),
+    async (message) => messages.push(message)
+  );
+  assert.equal(dayOne.sent, 1);
+  assert.equal(messages[0].message.notification.title, 'آية اليوم وقراءة اليوم');
+  assert.match(messages[0].message.notification.body, /قراءة اليوم: التكوين 1–4/);
+  assert.equal(messages[0].message.data.readingDay, '1');
+  assert.equal(messages[0].message.data.url, 'https://hchurchbible.org/bible-reading-plan.html');
+
+  const verseUnsubscribe = await worker.fetch(dailySubscriptionRequest('daily-unsubscribe', token), env);
+  assert.equal(verseUnsubscribe.status, 200);
+  const dayTwo = await sendDailyVerseNotifications(
+    env,
+    new Date('2026-10-04T22:00:00Z'),
+    async (message) => messages.push(message)
+  );
+  assert.equal(dayTwo.sent, 1);
+  assert.equal(messages[1].message.data.readingDay, '2');
+  assert.equal(getReadingForDate('2026-10-04', '2026-10-05').day, 2);
+
+  const planUnsubscribe = await worker.fetch(dailySubscriptionRequest('reading-plan-unsubscribe', token), env);
+  assert.equal(planUnsubscribe.status, 200);
+  assert.deepEqual(
+    await sendDailyVerseNotifications(
+      env,
+      new Date('2026-10-05T22:00:00Z'),
+      async (message) => messages.push(message)
+    ),
+    { sent: 0, skipped: 'no-subscribers' }
+  );
+});
+
+test('reading-plan subscription validates date, language, and platform', async () => {
+  const response = await worker.fetch(dailySubscriptionRequest('reading-plan-subscribe', 'x'.repeat(120), {
+    language: 'de',
+    platform: 'web',
+    startDate: '2026-02-31'
+  }), { ALLOWED_ORIGINS: 'https://hchurchbible.org', PUSH_STATE: new MemoryKV() });
+  assert.equal(response.status, 400);
 });
 
 test('live-only registrations are not enrolled in daily verse delivery', async () => {

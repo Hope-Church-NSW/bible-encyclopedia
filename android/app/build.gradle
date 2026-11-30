@@ -6,6 +6,7 @@ def releaseKeyAlias = System.getenv('BIBLE_RELEASE_KEY_ALIAS')
 def releaseKeyPassword = System.getenv('BIBLE_RELEASE_KEY_PASSWORD')
 def hasReleaseSigning = [releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword].every { it }
 def releaseVersionCode = (System.getenv('BIBLE_VERSION_CODE') ?: '14').toInteger()
+def releaseVersionName = System.getenv('BIBLE_VERSION_NAME') ?: '1.8'
 
 android {
     namespace = "com.hopenations.bibleencyclopedia"
@@ -15,7 +16,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode releaseVersionCode
-        versionName "1.8"
+        versionName releaseVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

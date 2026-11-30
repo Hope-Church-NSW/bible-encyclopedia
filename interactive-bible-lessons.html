@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#061a2c">
+<title>دراسة تطبيقية | موسوعة الكتاب المقدس</title>
+<script>
+try {
+    const savedLanguage = localStorage.getItem('bibleAppLanguage');
+    const language = ['ar', 'en', 'es', 'fr'].includes(savedLanguage) ? savedLanguage : 'ar';
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+} catch (error) {
+    console.error('Unable to read the selected Bible app language.', error);
+}
+</script>
+<style>
+:root{
+    --navy:#061a2c;
+    --navy-deep:#03101d;
+    --blue:#0d385d;
+    --gold:#d4af37;
+    --gold-light:#f4dc79;
+    --white:#f8fbff;
+    --muted:#b7c7d6;
+    --line:rgba(212,175,55,.34);
+    --green:#77d6a0;
+    --red:#ff9292;
+}
+
+*{box-sizing:border-box}
+
+body{
+    margin:0;
+    min-height:100vh;
+    color:var(--white);
+    font-family:"Noto Naskh Arabic","Amiri",Tahoma,Arial,sans-serif;
+    background:
+        radial-gradient(circle at 75% 3%,rgba(20,82,126,.5),transparent 36%),
+        linear-gradient(145deg,var(--navy-deep),var(--navy) 55%,#020911);
+}
+
+html[lang="en"] body,html[lang="es"] body,html[lang="fr"] body{
+    font-family:Arial,Tahoma,"Segoe UI",sans-serif;
+}
+
+html[dir="ltr"] .brand{text-align:left}
+html[dir="ltr"] .localized-story-note{margin:12px 0;color:var(--muted);line-height:1.7}
+
+a{color:inherit}
+
+.top-frame{
+    position:sticky;
+    top:0;
+    z-index:1000;
+    width:100%;
+    background:linear-gradient(180deg,rgba(7,29,49,.98),rgba(3,15,27,.98));
+    border-bottom:1px solid rgba(212,175,55,.42);
+    box-shadow:0 8px 30px rgba(0,0,0,.55),inset 0 -1px 0 rgba(255,255,255,.04);
+}
+
+.topbar{
+    max-width:1400px;
+    min-height:92px;
+    margin:auto;
+    padding:10px 25px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+}
+
+.home-btn,.gold-button,.outline-button,.answer-button,.slide-button{
+    min-height:44px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    font:inherit;
+    font-weight:800;
+    cursor:pointer;
+}
+
+.home-btn{
+    min-width:170px;
+    height:55px;
+    padding:0 18px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    color:#fff;
+    text-decoration:none;
+    border-color:rgba(212,175,55,.68);
+    border-radius:14px;
+    background:linear-gradient(145deg,#183c5d,#071a2d);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 17px rgba(0,0,0,.48);
+    font-size:17px;
+    font-weight:900;
+    transition:.3s;
+}
+
+.home-btn:hover{
+    transform:translateY(-3px);
+    border-color:var(--gold-light);
+    box-shadow:0 10px 24px rgba(0,0,0,.62),0 0 20px rgba(212,175,55,.15);
+}
+
+.brand{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    text-align:right;
+}
+
+.brand-logo{
+    width:72px;
+    height:72px;
+    object-fit:contain;
+    filter:drop-shadow(0 5px 8px rgba(0,0,0,.82));
+}
+
+.brand-name{
+    font-size:22px;
+    font-weight:900;
+    white-space:nowrap;
+    background:linear-gradient(180deg,#fff4ae,var(--gold-light) 35%,var(--gold) 68%,#806018);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    text-shadow:0 2px 0 #806018,0 4px 6px rgba(0,0,0,.9);
+}
+
+.brand-subtitle{color:var(--white);font-size:15px;font-weight:800}
+
+.page{
+    width:min(1160px,calc(100% - 36px));
+    margin:0 auto;
+    padding:34px 0 64px;
+}
+
+.hero{
+    position:relative;
+    display:grid;
+    grid-template-columns:minmax(0,1.3fr) minmax(240px,.7fr);
+    align-items:center;
+    gap:26px;
+    min-height:260px;
+    padding:28px 32px;
+    overflow:hidden;
+    border:1px solid var(--line);
+    border-radius:24px;
+    background:linear-gradient(115deg,rgba(8,41,67,.98),rgba(4,17,31,.96));
+    box-shadow:0 22px 50px rgba(0,0,0,.32);
+}
+
+.hero::after{
+    position:absolute;
+    inset:auto -40px -100px auto;
+    width:280px;
+    height:280px;
+    border:1px solid rgba(244,220,121,.15);
+    border-radius:50%;
+    content:"";
+    pointer-events:none;
+}
+
+.eyebrow,.tag{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    padding:6px 12px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    color:var(--gold-light);
+    background:rgba(212,175,55,.08);
+    font-size:13px;
+    font-weight:800;
+}
+
+.hero h1{
+    margin:14px 0 7px;
+    color:var(--gold-light);
+    font-size:clamp(29px,5vw,43px);
+    line-height:1.35;
+}
+
+.hero-copy{
+    max-width:620px;
+    margin:0;
+    color:var(--muted);
+    font-size:17px;
+    line-height:1.9;
+}
+
+.hero-facts{
+    display:flex;
+    flex-wrap:wrap;
+    gap:9px;
+    margin-top:18px;
+}
+
+.hero-facts span{
+    padding:6px 10px;
+    border-radius:9px;
+    color:#e7edf4;
+    background:rgba(255,255,255,.06);
+    font-size:13px;
+}
+
+.hero-art{
+    position:relative;
+    z-index:1;
+    justify-self:center;
+    width:min(100%,300px);
+    aspect-ratio:4/3;
+    overflow:hidden;
+    border:1px solid rgba(244,220,121,.55);
+    border-radius:18px;
+    box-shadow:0 15px 32px rgba(0,0,0,.4);
+    transform:rotate(-2deg);
+}
+
+.hero-art img,.frame-image img,.video-poster img{
+    display:block;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+}
+
+.breadcrumbs{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:20px 2px;
+    color:var(--muted);
+    font-size:14px;
+}
+
+.breadcrumbs a{color:var(--gold-light);text-decoration:none}
+
+.lesson-grid{
+    display:grid;
+    grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);
+    gap:20px;
+    align-items:start;
+}
+
+.panel{
+    border:1px solid var(--line);
+    border-radius:20px;
+    background:linear-gradient(145deg,rgba(9,37,61,.96),rgba(4,18,32,.98));
+    box-shadow:0 15px 34px rgba(0,0,0,.24);
+}
+
+.story-panel{padding:21px}
+
+.panel-heading{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    margin-bottom:15px;
+}
+
+.panel-heading h2,.quiz-heading h2{
+    margin:0;
+    color:var(--gold-light);
+    font-size:21px;
+}
+
+.step-count{color:var(--muted);font-size:14px;font-weight:700}
+
+.progress-track{
+    height:6px;
+    margin-bottom:16px;
+    overflow:hidden;
+    border-radius:99px;
+    background:rgba(255,255,255,.1);
+}
+
+.progress-fill{
+    width:25%;
+    height:100%;
+    border-radius:inherit;
+    background:linear-gradient(90deg,var(--gold),var(--gold-light));
+    transition:width .25s ease;
+}
+
+.story-gallery{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:13px;
+}
+
+.story-frame{
+    min-width:0;
+    padding:12px;
+    border:1px solid rgba(255,255,255,.1);
+    border-radius:15px;
+    background:rgba(1,11,20,.48);
+    transition:border-color .18s ease,box-shadow .18s ease;
+}
+
+.story-frame[aria-current="step"]{
+    border-color:var(--gold);
+    box-shadow:0 0 0 2px rgba(244,220,121,.12);
+}
+
+.frame-image{
+    position:relative;
+    aspect-ratio:16/9;
+    overflow:hidden;
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:15px;
+    background:#03101d;
+}
+
+.frame-image img{
+    display:block;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+}
+
+.image-credit{
+    position:absolute;
+    inset:auto 10px 10px auto;
+    padding:4px 8px;
+    border-radius:7px;
+    color:#fff;
+    background:rgba(0,0,0,.68);
+    font-size:11px;
+}
+
+.frame-copy{padding:15px 2px 6px}
+.scripture-ref{color:var(--gold-light);font-size:13px;font-weight:800}
+.scripture-ref[href]{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.frame-copy h3{margin:5px 0;color:var(--white);font-size:22px}
+.frame-copy p{margin:0;color:#d4e0ea;font-size:16px;line-height:1.95}
+.scripture-quote{
+    margin:13px 0 0;
+    padding:11px 13px;
+    border-right:3px solid var(--gold);
+    border-radius:8px;
+    color:var(--gold-light);
+    background:rgba(212,175,55,.07);
+    line-height:1.9;
+}
+.scripture-quote strong{font-size:13px}
+.scripture-quote p{margin:4px 0 0;color:#f2e7ba;font-size:14px}
+
+.slide-controls{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-top:16px;
+}
+
+.slide-button,.outline-button{
+    padding:8px 15px;
+    color:var(--white);
+    background:rgba(255,255,255,.05);
+}
+
+.slide-button:disabled{opacity:.42;cursor:not-allowed}
+
+.slide-dots{display:flex;gap:7px}
+
+.slide-dot{
+    width:10px;
+    height:10px;
+    padding:0;
+    border:0;
+    border-radius:50%;
+    background:rgba(255,255,255,.3);
+    cursor:pointer;
+}
+
+.slide-dot[aria-current="step"]{background:var(--gold-light);box-shadow:0 0 0 4px rgba(244,220,121,.14)}
+
+.resource-column{display:grid;gap:16px}
+.resource-panel{padding:17px}
+
+.resource-panel h2{
+    margin:0 0 6px;
+    color:var(--gold-light);
+    font-size:19px;
+}
+
+.resource-panel p{
+    margin:0 0 13px;
+    color:var(--muted);
+    font-size:14px;
+    line-height:1.8;
+}
+
+.video-poster{
+    position:relative;
+    display:block;
+    aspect-ratio:16/9;
+    margin-bottom:13px;
+    overflow:hidden;
+    border-radius:13px;
+    background:#020911;
+}
+
+.play-icon{
+    position:absolute;
+    inset:50% auto auto 50%;
+    display:grid;
+    width:58px;
+    height:58px;
+    place-items:center;
+    padding-left:4px;
+    border:1px solid rgba(255,255,255,.7);
+    border-radius:50%;
+    color:#fff;
+    background:rgba(183,22,32,.92);
+    font-size:24px;
+    transform:translate(-50%,-50%);
+}
+
+.video-link{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:43px;
+    padding:8px 12px;
+    border-radius:10px;
+    color:#111;
+    background:linear-gradient(135deg,#ffe98e,#dcb83d);
+    font-weight:900;
+    text-align:center;
+    text-decoration:none;
+}
+
+.video-note{margin:10px 0 0!important;font-size:12px!important}
+
+.offline-panel{border-color:rgba(119,214,160,.35)}
+.offline-panel h2{color:#a7ecc1}
+
+.gold-button{
+    width:100%;
+    padding:9px 14px;
+    color:#171304;
+    border-color:rgba(244,220,121,.8);
+    background:linear-gradient(135deg,#ffe98e,#dcb83d);
+}
+
+.gold-button:disabled{opacity:.65;cursor:default}
+.offline-status{min-height:24px;margin:9px 0 0!important;color:#c6efd5!important}
+
+.quiz{
+    margin-top:22px;
+    padding:23px;
+}
+
+.quiz-heading{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    margin-bottom:17px;
+}
+
+.quiz-heading p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.quiz-score{color:var(--gold-light);font-weight:800}
+
+.questions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+
+.question-card{
+    padding:15px;
+    border:1px solid rgba(255,255,255,.1);
+    border-radius:15px;
+    background:rgba(1,11,20,.48);
+}
+
+.question-card h3{min-height:54px;margin:0 0 12px;font-size:16px;line-height:1.65}
+.answers{display:grid;gap:8px}
+
+.answer-button{
+    width:100%;
+    min-height:42px;
+    padding:7px 10px;
+    color:#e5edf5;
+    border-color:rgba(255,255,255,.12);
+    background:rgba(255,255,255,.045);
+    text-align:right;
+    transition:background .15s ease,border-color .15s ease;
+}
+
+.answer-button:hover:not(:disabled){border-color:var(--gold);background:rgba(212,175,55,.1)}
+.answer-button:disabled{cursor:default}
+.answer-button.is-correct{border-color:var(--green);color:#e6fff0;background:rgba(56,145,91,.22)}
+.answer-button.is-wrong{border-color:var(--red);color:#fff;background:rgba(173,57,57,.2)}
+
+.answer-feedback{
+    min-height:44px;
+    margin:9px 0 0;
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.7;
+}
+
+.answer-feedback.correct{color:#a7ecc1}
+.answer-feedback.wrong{color:#ffc0c0}
+
+.attribution{
+    margin-top:20px;
+    padding:16px 18px;
+    border:1px solid rgba(255,255,255,.1);
+    border-radius:14px;
+    color:var(--muted);
+    background:rgba(1,11,20,.38);
+    font-size:12px;
+    line-height:1.85;
+}
+
+.attribution a{color:var(--gold-light)}
+
+.focusable:focus-visible,.home-btn:focus-visible,.video-link:focus-visible,
+.gold-button:focus-visible,.slide-button:focus-visible,.answer-button:focus-visible{
+    outline:3px solid var(--gold-light);
+    outline-offset:3px;
+}
+
+@media(max-width:850px){
+    .lesson-grid{grid-template-columns:1fr}
+    .resource-column{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+@media(max-width:650px){
+    .topbar{min-height:78px;padding:8px 12px}
+    .brand{gap:7px}
+    .brand-logo{width:52px;height:52px}
+    .brand-name{font-size:14px}
+    .brand-subtitle{display:none}
+    .home-btn{min-width:125px;height:47px;padding:0 10px;font-size:13px}
+    .page{width:min(100% - 22px,560px);padding:19px 0 38px}
+    .hero{grid-template-columns:1fr;min-height:auto;padding:21px}
+    .hero-art{width:min(100%,420px)}
+    .hero-copy{font-size:15px}
+    .lesson-grid{gap:13px}
+    .story-panel,.quiz{padding:15px}
+    .story-gallery{grid-template-columns:1fr}
+    .resource-column{grid-template-columns:1fr}
+    .questions{grid-template-columns:1fr}
+    .question-card h3{min-height:0}
+    .quiz-heading{align-items:flex-start;flex-direction:column}
+    .slide-button{padding:7px 11px;font-size:13px}
+}
+</style>
+</head>
+<body>
+<header class="top-frame">
+    <div class="topbar">
+        <a class="home-btn" href="index.html" title="العودة إلى الرئيسية" aria-label="العودة إلى الرئيسية">
+            <span aria-hidden="true">⌂</span><span>الرئيسية</span>
+        </a>
+    <div class="brand">
+        <div class="brand-text">
+            <div class="brand-name">موسوعة الكتاب المقدس</div>
+            <div class="brand-subtitle">كنيسة رجاء الأمم سيدني</div>
+        </div>
+        <img src="assets/logo.png" class="brand-logo" alt="شعار كنيسة رجاء الأمم سيدني">
+    </div>
+    </div>
+</header>
+
+<main class="page">
+    <section class="hero" aria-labelledby="pageTitle">
+        <div>
+            <span class="eyebrow">دراسة تطبيقية · سفر التكوين ١–٢</span>
+            <h1 id="pageTitle">من النور إلى جنة عدن</h1>
+            <p class="hero-copy">رحلة قصيرة في قصة الخلق، تجمع بين الصور والشرح المبسّط وأسئلة تساعدك على تذكّر أهم الأفكار.</p>
+            <div class="hero-facts">
+                <span>⏱ ٦ دقائق</span>
+                <span>🖼 ٤ لوحات مختارة</span>
+                <span>✓ ٣ أسئلة معرفة + ٣ أسئلة تطبيقية</span>
+                <span>⬇ الدرس والرسوم يعملان دون اتصال</span>
+            </div>
+        </div>
+        <div class="hero-art">
+            <img src="assets/lesson-media/creation/creation-01.jpg" alt="مشهد مصوّر من قصة الخلق">
+        </div>
+    </section>
+
+    <nav class="breadcrumbs" aria-label="مسار التنقل">
+        <a href="index.html">الرئيسية</a><span aria-hidden="true">/</span>
+        <a href="studies.html">الدراسات الكتابية</a><span aria-hidden="true">/</span>
+        <span aria-current="page">دراسة تطبيقية</span>
+        <span aria-hidden="true">/</span>
+        <a href="open-bible-stories.html">كل القصص المصوّرة</a>
+    </nav>
+
+    <section class="lesson-grid" aria-label="محتوى الدرس">
+        <article class="panel story-panel">
+            <div class="panel-heading">
+                <h2>قصة الخلق</h2>
+                <span class="step-count" id="stepCount">اللوحة ١ من ٤</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="تقدّم القصة" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1">
+                <div class="progress-fill" id="storyProgress"></div>
+            </div>
+            <div class="story-gallery" id="storyFrames" aria-label="لوحات قصة الخلق الأربع"></div>
+            <div class="slide-controls">
+                <button class="slide-button" id="previousFrame" type="button" disabled>السابق</button>
+                <div class="slide-dots" id="slideDots" aria-label="اختيار لوحة القصة"></div>
+                <button class="slide-button" id="nextFrame" type="button">التالي</button>
+            </div>
+        </article>
+
+        <aside class="resource-column" aria-label="مواد إضافية">
+            <section class="panel resource-panel">
+                <h2>شاهد القصة بالفيديو</h2>
+                <p>مقطع القصة الأصلي من المصدر المفتوح. يفتح الفيديو في YouTube عند توفر اتصال بالإنترنت.</p>
+                <a class="video-poster" href="https://www.youtube.com/watch?v=E1JbBr4KBiI" target="_blank" rel="noopener noreferrer" aria-label="شاهد فيديو قصة الخلق على YouTube">
+                    <img src="assets/lesson-media/creation/creation-01.jpg" alt="">
+                    <span class="play-icon" aria-hidden="true">▶</span>
+                </a>
+                <a class="video-link" href="https://www.youtube.com/watch?v=E1JbBr4KBiI" target="_blank" rel="noopener noreferrer">▶ مشاهدة فيديو القصة</a>
+                <p class="video-note">الفيديو يحتاج اتصالًا؛ النص والرسوم والأسئلة متاحة دون اتصال بعد حفظ الدرس.</p>
+            </section>
+
+            <section class="panel resource-panel offline-panel">
+                <h2>احفظ الدرس دون إنترنت</h2>
+                <p>احفظ صفحة الدرس ورسومها على هذا الجهاز لتعود إليها بلا اتصال.</p>
+                <button class="gold-button" id="downloadLesson" type="button">⬇ حفظ الدرس والرسوم</button>
+                <p class="offline-status" id="offlineStatus" role="status" aria-live="polite"></p>
+            </section>
+        </aside>
+    </section>
+
+    <section class="panel quiz" id="knowledgeQuiz" aria-labelledby="quizTitle">
+        <div class="quiz-heading">
+            <div>
+                <h2 id="quizTitle">اختبر معلوماتك</h2>
+                <p>اختر إجابة واحدة؛ ستظهر النتيجة فورًا.</p>
+            </div>
+            <span class="quiz-score" id="quizScore" aria-live="polite">أجبت عن ٠ من ٣</span>
+        </div>
+        <div class="questions">
+            <article class="question-card" data-question="0">
+                <h3>١. ماذا أمر الله في بداية الخلق؟</h3>
+                <div class="answers">
+                    <button class="answer-button" type="button" data-answer="0">أن يكون نور</button>
+                    <button class="answer-button" type="button" data-answer="1">أن تُبنى سفينة</button>
+                    <button class="answer-button" type="button" data-answer="2">أن ينشق البحر</button>
+                </div>
+                <p class="answer-feedback" role="status" aria-live="polite"></p>
+            </article>
+            <article class="question-card" data-question="1">
+                <h3>٢. ماذا صنع الله من تراب الأرض؟</h3>
+                <div class="answers">
+                    <button class="answer-button" type="button" data-answer="0">سفينة لنوح</button>
+                    <button class="answer-button" type="button" data-answer="1">آدم، ونفخ فيه نسمة حياة</button>
+                    <button class="answer-button" type="button" data-answer="2">لوحي الشريعة</button>
+                </div>
+                <p class="answer-feedback" role="status" aria-live="polite"></p>
+            </article>
+            <article class="question-card" data-question="2">
+                <h3>٣. ماذا فعل الله في اليوم السابع؟</h3>
+                <div class="answers">
+                    <button class="answer-button" type="button" data-answer="0">خلق النجوم</button>
+                    <button class="answer-button" type="button" data-answer="1">خلق الحيوانات</button>
+                    <button class="answer-button" type="button" data-answer="2">باركه وجعله مقدسًا</button>
+                </div>
+                <p class="answer-feedback" role="status" aria-live="polite"></p>
+            </article>
+        </div>
+    </section>
+
+    <section class="panel quiz" id="applicationQuiz" aria-labelledby="applicationTitle">
+        <div class="quiz-heading">
+            <div>
+                <h2 id="applicationTitle">التطبيق العملي</h2>
+                <p>اختر التصرّف الأقرب لتطبيق ما تعلّمته في حياتك اليومية.</p>
+            </div>
+            <span class="quiz-score" id="applicationScore" aria-live="polite">أجبت عن ٠ من ٣</span>
+        </div>
+        <div class="questions">
+            <article class="question-card" data-question="0">
+                <h3>١. كيف تطبّق مسؤولية الإنسان عن الخليقة؟</h3>
+                <div class="answers">
+                    <button class="answer-button" type="button" data-answer="0">أهمل البيئة من حولي</button>
+                    <button class="answer-button" type="button" data-answer="1">أعتني بالخليقة وأحافظ عليها</button>
+                    <button class="answer-button" type="button" data-answer="2">أستخدم الموارد بلا مسؤولية</button>
+                </div>
+                <p class="answer-feedback" role="status" aria-live="polite"></p>
+            </article>
+            <article class="question-card" data-question="1">
+                <h3>٢. كيف أستجيب لمبدأ الراحة في اليوم السابع؟</h3>
+                <div class="answers">
+                    <button class="answer-button" type="button" data-answer="0">أخصّص وقتًا للراحة وشكر الله</button>
+                    <button class="answer-button" type="button" data-answer="1">أواصل العمل دون توقف</button>
+                    <button class="answer-button" type="button" data-answer="2">أتجاهل حاجتي للراحة</button>
+                </div>
+                <p class="answer-feedback" role="status" aria-live="polite"></p>
+            </article>
+            <article class="question-card" data-question="2">
+                <h3>٣. كيف أُظهر تقديري لكرامة كل إنسان؟</h3>
+                <div class="answers">
+                    <button class="answer-button" type="button" data-answer="0">أحكم على الناس بممتلكاتهم</button>
+                    <button class="answer-button" type="button" data-answer="1">أتعامل مع بعض الناس باستهانة</button>
+                    <button class="answer-button" type="button" data-answer="2">أعامل كل شخص باحترام وكرامة</button>
+                </div>
+                <p class="answer-feedback" role="status" aria-live="polite"></p>
+            </article>
+        </div>
+    </section>
+
+    <section class="attribution" aria-label="المصادر والترخيص">
+        <strong>المصادر والترخيص:</strong>
+        هذا ملخّص عربي مبسّط ومعدّل للقصة ١ (تكوين ١–٢)، مع أسئلة أُعدّت لهذا الدرس، والنص المشتق متاح بموجب CC BY-SA 4.0.
+        <a href="https://github.com/bible-technology/sb_textStories/blob/master/content/01.md" target="_blank" rel="noopener noreferrer">مصدر النص</a>
+        · العمل الأصلي بواسطة unfoldingWord متاح على
+        <a href="https://openbiblestories.org/" target="_blank" rel="noopener noreferrer">OpenBibleStories.org</a>.
+        النص المشتق مرخّص بموجب
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.
+        الرسوم © Sweet Publishing، مرخّصة بموجب
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>
+        ومصدرها <a href="https://github.com/unfoldingword/obs-app/tree/main/assets/obs-images" target="_blank" rel="noopener noreferrer">مكتبة صور التطبيق</a>.
+    </section>
+</main>
+
+<script src="assets/bible-reading-plan.js"></script>
+<script src="assets/open-bible-story-localization.js"></script>
+<script>
+(() => {
+    const requestedStory = new URLSearchParams(location.search).get("story");
+    if (requestedStory && !["1", "01"].includes(requestedStory)) return;
+
+    const localization = globalThis.HOPE_OPEN_BIBLE_STORY_I18N;
+    const text = localization.ui;
+    localization.applyCreationLesson();
+    const frames = localization.creationFrames() || [
+        {
+            image: "assets/lesson-media/creation/creation-01.jpg",
+            alt: "الله يخلق النور ويفصله عن الظلام",
+            reference: "تكوين ١: ٣–٥",
+            title: "يبدأ النور",
+            text: "في بداية القصة، أمر الله أن يكون نور، ففصل النور عن الظلام. وتعرض الرواية الخليقة كعمل منظّم، يبدأ بكلمة الله."
+        },
+        {
+            image: "assets/lesson-media/creation/creation-02.jpg",
+            alt: "الشمس والقمر والنجوم في السماء",
+            reference: "تكوين ١: ١٤–١٨",
+            title: "أنوار في السماء",
+            text: "جعل الله الأنوار في السماء لتضيء الأرض، ولتميّز بين النهار والليل، وتكون علامات للأزمنة."
+        },
+        {
+            image: "assets/lesson-media/creation/creation-03.jpg",
+            alt: "آدم في الجنة التي أعدّها الله",
+            reference: "تكوين ٢: ٧–١٥",
+            title: "آدم في الجنة",
+            text: "شكّل الله آدم من تراب الأرض ونفخ فيه نسمة حياة، ثم وضعه في جنة ليعيش فيها ويعتني بها."
+        },
+        {
+            image: "assets/lesson-media/creation/creation-04.jpg",
+            alt: "اكتمال الخليقة وبركة اليوم السابع",
+            reference: "تكوين ٢: ١–٣",
+            title: "اليوم السابع",
+            text: "بعد أن أكمل الله عمل الخليقة، بارك اليوم السابع وقدّسه. وهكذا تختم القصة بوقت للراحة."
+        }
+    ];
+    const stepCount = document.getElementById("stepCount");
+    const progressTrack = document.querySelector(".progress-track");
+    const progressFill = document.getElementById("storyProgress");
+    const previousButton = document.getElementById("previousFrame");
+    const nextButton = document.getElementById("nextFrame");
+    const slideDots = document.getElementById("slideDots");
+    const storyFrames = document.getElementById("storyFrames");
+    const storyCards = [];
+    let activeFrame = 0;
+
+    function renderFrame(index) {
+        activeFrame = index;
+        stepCount.textContent = localization.format(text.frameCount, {
+            current: new Intl.NumberFormat(localization.language).format(index + 1),
+            total: new Intl.NumberFormat(localization.language).format(frames.length)
+        });
+        progressTrack.setAttribute("aria-valuenow", String(index + 1));
+        progressFill.style.width = `${((index + 1) / frames.length) * 100}%`;
+        previousButton.disabled = index === 0;
+        nextButton.disabled = index === frames.length - 1;
+        storyCards.forEach((card, cardIndex) => {
+            if (cardIndex === index) card.setAttribute("aria-current", "step");
+            else card.removeAttribute("aria-current");
+        });
+        Array.from(slideDots.children).forEach((dot, dotIndex) => {
+            if (dotIndex === index) dot.setAttribute("aria-current", "step");
+            else dot.removeAttribute("aria-current");
+        });
+    }
+
+    frames.forEach((frame, index) => {
+        const card = document.createElement("article");
+        card.className = "story-frame";
+        card.setAttribute("aria-label", localization.format(text.frameLabel, {
+            number: new Intl.NumberFormat(localization.language).format(index + 1),
+            title: frame.title
+        }));
+
+        const imageFrame = document.createElement("div");
+        imageFrame.className = "frame-image";
+        const image = document.createElement("img");
+        image.src = frame.image;
+        image.alt = frame.alt;
+        image.loading = "eager";
+        const credit = document.createElement("span");
+        credit.className = "image-credit";
+        credit.textContent = text.artworkCredit;
+        imageFrame.append(image, credit);
+
+        const copy = document.createElement("div");
+        copy.className = "frame-copy";
+        const reference = document.createElement("span");
+        reference.className = "scripture-ref";
+        reference.textContent = frame.reference;
+        const title = document.createElement("h3");
+        title.textContent = frame.title;
+        const description = document.createElement("p");
+        description.textContent = frame.text;
+        copy.append(reference, title, description);
+        card.append(imageFrame, copy);
+        storyFrames.appendChild(card);
+        storyCards.push(card);
+
+        const dot = document.createElement("button");
+        dot.className = "slide-dot";
+        dot.type = "button";
+        dot.setAttribute("aria-label", localization.format(text.showFrame, {
+            number: new Intl.NumberFormat(localization.language).format(index + 1),
+            title: frame.title
+        }));
+        dot.addEventListener("click", () => renderFrame(index));
+        slideDots.appendChild(dot);
+    });
+
+    previousButton.addEventListener("click", () => renderFrame(Math.max(0, activeFrame - 1)));
+    nextButton.addEventListener("click", () => renderFrame(Math.min(frames.length - 1, activeFrame + 1)));
+    renderFrame(0);
+
+    function configureQuiz(quiz, answers, scoreId) {
+        const answered = new Map();
+        const scoreElement = document.getElementById(scoreId);
+
+        function updateScore() {
+            const score = Array.from(answered.entries()).filter(([question, answer]) => answers[question] === answer).length;
+            scoreElement.textContent = localization.format(text.answered, {
+                answered: new Intl.NumberFormat(localization.language).format(answered.size),
+                total: new Intl.NumberFormat(localization.language).format(answers.length),
+                correct: new Intl.NumberFormat(localization.language).format(score)
+            });
+        }
+
+        quiz.querySelectorAll(".question-card").forEach((card) => {
+            const question = Number(card.dataset.question);
+            const feedback = card.querySelector(".answer-feedback");
+            card.querySelectorAll(".answer-button").forEach((button) => {
+                button.addEventListener("click", () => {
+                    if (answered.has(question)) return;
+                    const answer = Number(button.dataset.answer);
+                    answered.set(question, answer);
+                    const isCorrect = answer === answers[question];
+                    button.classList.add(isCorrect ? "is-correct" : "is-wrong");
+                    button.setAttribute("aria-pressed", "true");
+                    card.querySelectorAll(".answer-button").forEach((choice) => {
+                        choice.disabled = true;
+                        if (Number(choice.dataset.answer) === answers[question] && !isCorrect) {
+                            choice.classList.add("is-correct");
+                        }
+                    });
+                    feedback.className = `answer-feedback ${isCorrect ? "correct" : "wrong"}`;
+                    feedback.textContent = isCorrect
+                        ? text.correct
+                        : localization.format(text.incorrect, {
+                            answer: card.querySelector(`[data-answer="${answers[question]}"]`).textContent
+                        });
+                    updateScore();
+                });
+            });
+        });
+    }
+
+    configureQuiz(document.getElementById("knowledgeQuiz"), [0, 1, 2], "quizScore");
+    configureQuiz(document.getElementById("applicationQuiz"), [1, 0, 2], "applicationScore");
+
+    const downloadButton = document.getElementById("downloadLesson");
+    const offlineStatus = document.getElementById("offlineStatus");
+    downloadButton.addEventListener("click", async () => {
+        downloadButton.disabled = true;
+        offlineStatus.textContent = text.preparing;
+        try {
+            const platform = globalThis.Capacitor?.getPlatform?.();
+            if (platform === "ios" || platform === "android") {
+                offlineStatus.textContent = text.appOffline;
+                downloadButton.textContent = text.availableOffline;
+                return;
+            }
+            if (!("serviceWorker" in navigator) || location.protocol === "file:") {
+                throw new Error(text.fileError);
+            }
+            const registration = await navigator.serviceWorker.register("service-worker.js");
+            const readyRegistration = await new Promise((resolve, reject) => {
+                const timeout = setTimeout(() => reject(new Error(text.readyTimeout)), 15000);
+                navigator.serviceWorker.ready.then((ready) => {
+                    clearTimeout(timeout);
+                    resolve(ready);
+                }, (error) => {
+                    clearTimeout(timeout);
+                    reject(error);
+                });
+            });
+            const worker = readyRegistration.active || registration.active;
+            if (!worker) throw new Error(text.workerUnavailable);
+            const channel = new MessageChannel();
+            await new Promise((resolve, reject) => {
+                const timeout = setTimeout(() => reject(new Error(text.saveTimeout)), 60000);
+                channel.port1.onmessage = (event) => {
+                    const message = event.data;
+                    if (message.type === "progress") {
+                        offlineStatus.textContent = localization.format(text.saving, message);
+                    } else if (message.type === "complete") {
+                        clearTimeout(timeout);
+                        resolve();
+                    } else if (message.type === "error") {
+                        clearTimeout(timeout);
+                        reject(new Error(message.message || text.saveFailed));
+                    }
+                };
+                worker.postMessage("CACHE_CREATION_LESSON", [channel.port2]);
+            });
+            offlineStatus.textContent = text.saved;
+            downloadButton.textContent = text.savedButton;
+        } catch (error) {
+            console.error("Unable to save the creation lesson for offline use.", error);
+            offlineStatus.textContent = error.message || text.saveFailed;
+            downloadButton.disabled = false;
+        }
+    });
+})();
+</script>
+<script src="assets/open-bible-lessons.js"></script>
+</body>
+</html>

@@ -2,6 +2,17 @@ name: iOS App Store Upload
 
 on:
   workflow_dispatch:
+    inputs:
+      marketing_version:
+        description: Candidate from release-versions.json; verify it matches the intended App Store version
+        required: true
+        default: '1.9'
+        type: string
+      build_number:
+        description: Candidate from release-versions.json; must exceed the latest checked App Store Connect build
+        required: true
+        default: '27'
+        type: string
 
 permissions:
   contents: read
@@ -36,6 +47,25 @@ jobs:
             echo "::error::Xcode 27 and iOS SDK 27 or later are required."
             exit 1
           fi
+
+      - name: Validate App Store version
+        env:
+          MARKETING_VERSION: ${{ inputs.marketing_version }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          if ! jq -e '.storeVersionsVerified == true' release-versions.json > /dev/null; then
+            echo "::error::Verify the latest store builds and set storeVersionsVerified to true in release-versions.json."
+            exit 1
+          fi
+          CONFIG_MARKETING_VERSION="$(jq -er '.ios.marketingVersion | select(type == "string")' release-versions.json)"
+          CONFIG_BUILD_NUMBER="$(jq -er '.ios.buildNumber | select(type == "number")' release-versions.json)"
+          LATEST_BUILD_NUMBER="$(jq -er '.latestKnownBuilds.iosBuildNumber | select(type == "number")' release-versions.json)"
+          test "$MARKETING_VERSION" = "$CONFIG_MARKETING_VERSION"
+          test "$BUILD_NUMBER" = "$CONFIG_BUILD_NUMBER"
+          [[ "$MARKETING_VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]
+          [[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]]
+          test "$BUILD_NUMBER" -gt "$LATEST_BUILD_NUMBER"
+          test "$BUILD_NUMBER" -le 2100000000
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -105,6 +135,9 @@ jobs:
             --force
 
       - name: Archive iOS app
+        env:
+          MARKETING_VERSION: ${{ inputs.marketing_version }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
         run: |
           xcodebuild \
             -project ios/App/App.xcodeproj \
@@ -112,6 +145,8 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/BibleEncyclopedia.xcarchive" \
+            MARKETING_VERSION="$MARKETING_VERSION" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             DEVELOPMENT_TEAM=ZC3CQ94TJ3 \
             archive
 

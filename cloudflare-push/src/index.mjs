@@ -1,4 +1,7 @@
 import { getDailyVerseForDate, getSydneyDateParts } from '../../assets/daily-verses.mjs';
+import '../../assets/bible-reading-plan.js';
+
+const { getReadingForDate, isValidDateKey } = globalThis.HOPE_BIBLE_READING_PLAN;
 
 const TOPIC = 'live-broadcasts';
 const CHANNEL_URL = 'https://www.youtube.com/channel/';
@@ -14,6 +17,12 @@ const DAILY_TITLE = {
   en: 'Verse of the Day',
   es: 'Versículo del día',
   fr: 'Verset du jour'
+};
+const DAILY_READING_TITLE = {
+  ar: 'آية اليوم وقراءة اليوم',
+  en: 'Verse and Reading of the Day',
+  es: 'Versículo y lectura del día',
+  fr: 'Verset et lecture du jour'
 };
 
 let cachedAccessToken = '';
@@ -58,17 +67,38 @@ export function isSydneyDailyVerseTime(date) {
   return hour === 9;
 }
 
-export function buildDailyVerseMessage(token, verse, day, language) {
+export function buildDailyVerseMessage(token, verse, day, language, reading = null) {
   const locale = ['ar', 'en', 'es', 'fr'].includes(language) ? language : 'ar';
-  const title = DAILY_TITLE[locale];
-  const body = `${verse.text[locale]} — ${verse.names[locale]} ${verse.chapter}:${verse.verse}`;
-  const url = 'https://hchurchbible.org/index.html#dailyVerse';
+  const title = reading ? DAILY_READING_TITLE[locale] : DAILY_TITLE[locale];
+  const verseBody = `${verse.text[locale]} — ${verse.names[locale]} ${verse.chapter}:${verse.verse}`;
+  const readingLabel = {
+    ar: 'قراءة اليوم',
+    en: "Today's reading",
+    es: 'Lectura de hoy',
+    fr: 'Lecture du jour'
+  }[locale];
+  const body = reading
+    ? `${verseBody} · ${readingLabel}: ${reading.references}`
+    : verseBody;
+  const url = reading
+    ? 'https://hchurchbible.org/bible-reading-plan.html'
+    : 'https://hchurchbible.org/index.html#dailyVerse';
   const tag = `daily-verse-${day}`;
   return {
     message: {
       token,
       notification: { title, body },
-      data: { type: 'daily-verse', day, language: locale, url, tag },
+      data: {
+        type: reading ? 'daily-reading-and-verse' : 'daily-verse',
+        day,
+        language: locale,
+        url,
+        tag,
+        ...(reading ? {
+          readingDay: String(reading.day),
+          readingStartDate: reading.startDate
+        } : {})
+      },
       webpush: {
         fcm_options: { link: url },
         notification: { title, body, icon: 'https://hchurchbible.org/assets/app-icons/icon-192.png', tag }
@@ -95,7 +125,13 @@ async function readDailySubscribers(state) {
       if (!value) continue;
       try {
         const subscriber = JSON.parse(value);
-        if (subscriber.token && ['ar', 'en', 'es', 'fr'].includes(subscriber.language)) {
+        const hasDailyVerse = subscriber.dailyVerseEnabled !== false;
+        const hasReadingPlan = isValidDateKey(subscriber.readingPlanStartDate);
+        if (
+          subscriber.token
+          && ['ar', 'en', 'es', 'fr'].includes(subscriber.language)
+          && (hasDailyVerse || hasReadingPlan)
+        ) {
           subscribers.push({ key: key.name, ...subscriber });
         }
       } catch {
@@ -139,9 +175,15 @@ export async function sendDailyVerseNotifications(env, date, sendMessage = (payl
   if (!subscribers.length) return { sent: 0, skipped: 'no-subscribers' };
 
   const verse = getDailyVerseForDate(date);
+  const recipients = subscribers.map((subscriber) => {
+    const reading = getReadingForDate(subscriber.readingPlanStartDate, day, subscriber.language);
+    return { ...subscriber, reading: reading ? { ...reading, startDate: subscriber.readingPlanStartDate } : null };
+  }).filter((subscriber) => subscriber.dailyVerseEnabled !== false || subscriber.reading);
+  if (!recipients.length) return { sent: 0, skipped: 'no-active-subscribers' };
+
   let sent = 0;
   let alreadySent = 0;
-  for (const subscriber of subscribers) {
+  for (const subscriber of recipients) {
     const dedupeKey = `${DAILY_SENT_PREFIX}${day}:${subscriber.key.slice(DAILY_SUBSCRIBER_PREFIX.length)}`;
     if (await env.PUSH_STATE.get(dedupeKey)) {
       alreadySent += 1;
@@ -149,7 +191,13 @@ export async function sendDailyVerseNotifications(env, date, sendMessage = (payl
     }
 
     try {
-      await sendMessage(buildDailyVerseMessage(subscriber.token, verse, day, subscriber.language));
+      await sendMessage(buildDailyVerseMessage(
+        subscriber.token,
+        verse,
+        day,
+        subscriber.language,
+        subscriber.reading
+      ));
       await env.PUSH_STATE.put(dedupeKey, 'sent', { expirationTtl: 172800 });
       sent += 1;
     } catch (error) {
@@ -162,7 +210,7 @@ export async function sendDailyVerseNotifications(env, date, sendMessage = (payl
       }
     }
   }
-  if (alreadySent === subscribers.length) return { sent: 0, skipped: 'already-sent' };
+  if (alreadySent === recipients.length) return { sent: 0, skipped: 'already-sent' };
   return { sent, day };
 }
 
@@ -363,7 +411,14 @@ export default {
       }
     }
 
-    if (!['/subscribe', '/unsubscribe', '/daily-subscribe', '/daily-unsubscribe'].includes(path)) {
+    if (![
+      '/subscribe',
+      '/unsubscribe',
+      '/daily-subscribe',
+      '/daily-unsubscribe',
+      '/reading-plan-subscribe',
+      '/reading-plan-unsubscribe'
+    ].includes(path)) {
       return jsonResponse({ error: 'Not found' }, 404, cors);
     }
     if (!(request.headers.get('Content-Type') || '').toLowerCase().includes('application/json')) {
@@ -386,6 +441,8 @@ export default {
     try {
       if (path === '/daily-subscribe' || path === '/daily-unsubscribe') {
         const key = await dailySubscriberKey(body.token);
+        const stored = await env.PUSH_STATE.get(key);
+        const subscriber = stored ? JSON.parse(stored) : {};
         if (path === '/daily-subscribe') {
           if (
             !['ar', 'en', 'es', 'fr'].includes(body.language)
@@ -394,13 +451,51 @@ export default {
             return jsonResponse({ error: 'A supported language and platform are required' }, 400, cors);
           }
           await env.PUSH_STATE.put(key, JSON.stringify({
+            ...subscriber,
             token: body.token,
             language: body.language,
-            platform: body.platform
+            platform: body.platform,
+            dailyVerseEnabled: true
           }));
           return jsonResponse({ subscribed: true }, 200, cors);
         }
-        await env.PUSH_STATE.delete(key);
+        if (isValidDateKey(subscriber.readingPlanStartDate)) {
+          await env.PUSH_STATE.put(key, JSON.stringify({ ...subscriber, dailyVerseEnabled: false }));
+        } else {
+          await env.PUSH_STATE.delete(key);
+        }
+        return jsonResponse({ subscribed: false }, 200, cors);
+      }
+
+      if (path === '/reading-plan-subscribe' || path === '/reading-plan-unsubscribe') {
+        const key = await dailySubscriberKey(body.token);
+        const stored = await env.PUSH_STATE.get(key);
+        const subscriber = stored ? JSON.parse(stored) : {};
+        if (path === '/reading-plan-subscribe') {
+          if (
+            !['ar', 'en', 'es', 'fr'].includes(body.language)
+            || !['native', 'web'].includes(body.platform)
+            || !isValidDateKey(body.startDate)
+          ) {
+            return jsonResponse({ error: 'A supported language, platform, and start date are required' }, 400, cors);
+          }
+          await env.PUSH_STATE.put(key, JSON.stringify({
+            ...subscriber,
+            token: body.token,
+            language: body.language,
+            platform: body.platform,
+            dailyVerseEnabled: subscriber.dailyVerseEnabled ?? false,
+            readingPlanStartDate: body.startDate
+          }));
+          return jsonResponse({ subscribed: true }, 200, cors);
+        }
+        if (subscriber.dailyVerseEnabled === true || subscriber.dailyVerseEnabled === undefined && stored) {
+          const remaining = { ...subscriber };
+          delete remaining.readingPlanStartDate;
+          await env.PUSH_STATE.put(key, JSON.stringify(remaining));
+        } else {
+          await env.PUSH_STATE.delete(key);
+        }
         return jsonResponse({ subscribed: false }, 200, cors);
       }
 

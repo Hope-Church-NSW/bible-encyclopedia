@@ -1,6 +1,9 @@
 import { Capacitor } from '@capacitor/core';
 import { FirebaseMessaging } from '@capacitor-firebase/messaging';
 import { getApps, initializeApp } from '@firebase/app';
+import './bible-reading-plan.js';
+
+const { isValidDateKey } = globalThis.HOPE_BIBLE_READING_PLAN;
 
 const config = globalThis.HOPE_PUSH_CONFIG;
 const topic = 'live-broadcasts';
@@ -8,10 +11,15 @@ const storageKey = 'hopeChurchLiveNotificationsEnabled';
 const webTokenStorageKey = 'hopeChurchLiveNotificationsToken';
 const dailyStorageKey = 'hopeChurchDailyVerseNotificationsEnabled';
 const dailyTokenStorageKey = 'hopeChurchDailyVerseNotificationsToken';
+const readingPlanStorageKey = 'hopeBibleAnnualReadingPlanNotificationsEnabled';
+const readingPlanTokenStorageKey = 'hopeBibleAnnualReadingPlanNotificationsToken';
+const readingPlanStartDateStorageKey = 'hopeBibleAnnualReadingPlanStartDate';
 const button = document.getElementById('liveNotificationButton');
 const status = document.getElementById('liveNotificationStatus');
 const dailyButton = document.getElementById('dailyVerseNotificationButton');
 const dailyStatus = document.getElementById('dailyVerseNotificationStatus');
+const readingPlanButton = document.getElementById('readingPlanNotificationButton');
+const readingPlanStatus = document.getElementById('readingPlanNotificationStatus');
 const heading = document.getElementById('liveBroadcastHeading');
 const description = document.getElementById('liveBroadcastDescription');
 const watchLink = document.getElementById('liveWatchLink');
@@ -36,7 +44,15 @@ const text = {
     dailyDisabled: 'إشعارات آية اليوم غير مهيأة بعد.',
     dailyWorking: 'جارٍ تحديث اشتراك آية اليوم…',
     dailyDenied: 'لم تُمنح صلاحية الإشعارات. يمكنك تفعيلها من إعدادات الجهاز أو المتصفح.',
-    dailyFailed: 'تعذر تحديث اشتراك آية اليوم. تحقق من اتصال الإنترنت وحاول مجددًا.'
+    dailyFailed: 'تعذر تحديث اشتراك آية اليوم. تحقق من اتصال الإنترنت وحاول مجددًا.',
+    planEnable: 'تفعيل تذكير القراءة اليومية',
+    planDisable: 'إيقاف تذكير القراءة اليومية',
+    planReady: 'ستصلك آية اليوم وقراءة الخطة في رسالة واحدة يوميًا الساعة 9 صباحًا بتوقيت سيدني.',
+    planStartRequired: 'ابدأ الخطة أولًا لتفعيل تذكير القراءة.',
+    planDisabled: 'إشعارات القراءة غير مهيأة بعد.',
+    planWorking: 'جارٍ تحديث تذكير القراءة…',
+    planDenied: 'لم تُمنح صلاحية الإشعارات. يمكنك تفعيلها من إعدادات الجهاز أو المتصفح.',
+    planFailed: 'تعذر تحديث تذكير القراءة. تحقق من اتصال الإنترنت وحاول مجددًا.'
   },
   en: {
     heading: '🔴 Live Stream',
@@ -56,7 +72,15 @@ const text = {
     dailyDisabled: 'Daily verse notifications are not configured yet.',
     dailyWorking: 'Updating daily verse subscription…',
     dailyDenied: 'Notification permission was not granted. Enable it in your device or browser settings.',
-    dailyFailed: 'Could not update your daily verse subscription. Check your connection and try again.'
+    dailyFailed: 'Could not update your daily verse subscription. Check your connection and try again.',
+    planEnable: 'Enable daily reading reminder',
+    planDisable: 'Turn off daily reading reminder',
+    planReady: 'You will receive the Verse of the Day and your reading plan together at 9:00 AM Sydney time.',
+    planStartRequired: 'Start the plan first to enable its reminder.',
+    planDisabled: 'Reading notifications are not configured yet.',
+    planWorking: 'Updating reading reminder…',
+    planDenied: 'Notification permission was not granted. Enable it in your device or browser settings.',
+    planFailed: 'Could not update the reading reminder. Check your connection and try again.'
   },
   es: {
     heading: '🔴 Transmisión en vivo',
@@ -76,7 +100,15 @@ const text = {
     dailyDisabled: 'Los avisos diarios del versículo aún no están configurados.',
     dailyWorking: 'Actualizando la suscripción al versículo diario…',
     dailyDenied: 'No se concedió permiso para los avisos. Actívalo en la configuración del dispositivo o navegador.',
-    dailyFailed: 'No se pudo actualizar la suscripción al versículo diario. Comprueba la conexión e inténtalo de nuevo.'
+    dailyFailed: 'No se pudo actualizar la suscripción al versículo diario. Comprueba la conexión e inténtalo de nuevo.',
+    planEnable: 'Activar recordatorio diario de lectura',
+    planDisable: 'Desactivar recordatorio diario de lectura',
+    planReady: 'Recibirás juntos el versículo del día y la lectura del plan a las 9:00 a. m., hora de Sídney.',
+    planStartRequired: 'Primero comienza el plan para activar el recordatorio.',
+    planDisabled: 'Las notificaciones de lectura aún no están configuradas.',
+    planWorking: 'Actualizando el recordatorio de lectura…',
+    planDenied: 'No se concedió permiso para los avisos. Actívalo en la configuración del dispositivo o navegador.',
+    planFailed: 'No se pudo actualizar el recordatorio de lectura. Comprueba la conexión e inténtalo de nuevo.'
   },
   fr: {
     heading: '🔴 Diffusion en direct',
@@ -96,7 +128,15 @@ const text = {
     dailyDisabled: 'Les notifications quotidiennes du verset ne sont pas encore configurées.',
     dailyWorking: 'Mise à jour de l’abonnement au verset quotidien…',
     dailyDenied: 'L’autorisation de notification n’a pas été accordée. Activez-la dans les paramètres de l’appareil ou du navigateur.',
-    dailyFailed: 'Impossible de mettre à jour l’abonnement au verset quotidien. Vérifiez la connexion et réessayez.'
+    dailyFailed: 'Impossible de mettre à jour l’abonnement au verset quotidien. Vérifiez la connexion et réessayez.',
+    planEnable: 'Activer le rappel quotidien de lecture',
+    planDisable: 'Désactiver le rappel quotidien de lecture',
+    planReady: 'Vous recevrez ensemble le verset du jour et la lecture prévue à 9 h, heure de Sydney.',
+    planStartRequired: 'Commencez le plan avant d’activer le rappel.',
+    planDisabled: 'Les notifications de lecture ne sont pas encore configurées.',
+    planWorking: 'Mise à jour du rappel de lecture…',
+    planDenied: 'L’autorisation de notification n’a pas été accordée. Activez-la dans les paramètres de l’appareil ou du navigateur.',
+    planFailed: 'Impossible de mettre à jour le rappel de lecture. Vérifiez la connexion et réessayez.'
   }
 }[language];
 
@@ -162,6 +202,7 @@ async function disableNotifications() {
     await FirebaseMessaging.unsubscribeFromTopic({ topic });
     await FirebaseMessaging.deleteToken();
     await refreshDailyAfterTokenReset();
+    await refreshPlanAfterTokenReset();
     return;
   }
 
@@ -171,100 +212,106 @@ async function disableNotifications() {
   await FirebaseMessaging.deleteToken();
   localStorage.removeItem(webTokenStorageKey);
   await refreshDailyAfterTokenReset();
+  await refreshPlanAfterTokenReset();
 }
 
-button.addEventListener('click', async () => {
-  if (button.disabled) return;
-  button.disabled = true;
-  setStatus(text.working);
-  try {
-    const enabled = localStorage.getItem(storageKey) === 'true';
-    if (enabled) {
-      await disableNotifications();
-      setEnabled(false);
-    } else {
-      await enableNotifications();
-      setEnabled(true);
+if (button && status) {
+  button.addEventListener('click', async () => {
+    if (button.disabled) return;
+    button.disabled = true;
+    setStatus(text.working);
+    try {
+      const enabled = localStorage.getItem(storageKey) === 'true';
+      if (enabled) {
+        await disableNotifications();
+        setEnabled(false);
+      } else {
+        await enableNotifications();
+        setEnabled(true);
+      }
+    } catch (error) {
+      console.error('Unable to update live notification subscription.', error);
+      setStatus(error.message === 'permission-denied' ? text.denied : text.failed);
+    } finally {
+      button.disabled = false;
     }
-  } catch (error) {
-    console.error('Unable to update live notification subscription.', error);
-    setStatus(error.message === 'permission-denied' ? text.denied : text.failed);
-  } finally {
+  });
+
+  if (!isConfigured()) {
+    button.disabled = true;
+    setStatus(text.disabled);
+  } else {
     button.disabled = false;
-  }
-});
+    setStatus('');
+    if (!Capacitor.isNativePlatform() && !getApps().length) initializeApp(config.firebase);
 
-if (!isConfigured()) {
-  button.disabled = true;
-  setStatus(text.disabled);
-} else {
-  button.disabled = false;
-  setStatus('');
+    const enabled = localStorage.getItem(storageKey) === 'true';
+    button.textContent = enabled ? text.disable : text.enable;
+    if (enabled && Capacitor.isNativePlatform()) {
+      FirebaseMessaging.checkPermissions()
+        .then((permission) => {
+          if (permission.receive !== 'granted') {
+            return FirebaseMessaging.unsubscribeFromTopic({ topic })
+              .then(() => FirebaseMessaging.deleteToken())
+              .then(() => {
+                localStorage.removeItem(storageKey);
+                button.textContent = text.enable;
+                setStatus(text.denied);
+              });
+          }
+          return FirebaseMessaging.getToken();
+        })
+        .then((result) => {
+          if (result) return;
+          return FirebaseMessaging.subscribeToTopic({ topic });
+        })
+        .catch((error) => {
+          console.error('Unable to restore live notification subscription.', error);
+          setStatus(text.failed);
+        });
+    }
+    if (enabled && !Capacitor.isNativePlatform() && Notification.permission === 'granted') {
+      navigator.serviceWorker.register('firebase-messaging-sw.js')
+        .then((serviceWorkerRegistration) => FirebaseMessaging.getToken({
+          vapidKey: config.vapidKey,
+          serviceWorkerRegistration
+        }))
+        .then(({ token }) => postSubscription('subscribe', token).then(() => {
+          localStorage.setItem(webTokenStorageKey, token);
+        }))
+        .catch((error) => {
+          console.error('Unable to restore live notification subscription.', error);
+          setStatus(text.failed);
+        });
+    }
+    if (enabled && !Capacitor.isNativePlatform() && Notification.permission !== 'granted') {
+      const token = localStorage.getItem(webTokenStorageKey);
+      const removeRemoteSubscription = token ? postSubscription('unsubscribe', token) : Promise.resolve();
+      removeRemoteSubscription
+        .then(() => FirebaseMessaging.deleteToken())
+        .then(() => {
+          localStorage.removeItem(storageKey);
+          localStorage.removeItem(webTokenStorageKey);
+          button.textContent = text.enable;
+          setStatus(text.denied);
+        })
+        .catch((error) => {
+          console.error('Unable to remove revoked web notification subscription.', error);
+          setStatus(text.failed);
+        });
+    }
+  }
+}
+
+if (isConfigured() && (button || dailyButton || readingPlanButton)) {
   if (!Capacitor.isNativePlatform() && !getApps().length) initializeApp(config.firebase);
-
   FirebaseMessaging.addListener('notificationActionPerformed', (event) => {
-    window.location.assign(event.notification?.data?.url || 'church.html');
+    const fallback = readingPlanButton ? 'bible-reading-plan.html' : 'church.html';
+    window.location.assign(event.notification?.data?.url || fallback);
   });
-
   FirebaseMessaging.addListener('notificationReceived', () => {
-    setStatus(text.live);
+    if (status) setStatus(text.live);
   });
-
-  const enabled = localStorage.getItem(storageKey) === 'true';
-  button.textContent = enabled ? text.disable : text.enable;
-  if (enabled && Capacitor.isNativePlatform()) {
-    FirebaseMessaging.checkPermissions()
-      .then((permission) => {
-        if (permission.receive !== 'granted') {
-          return FirebaseMessaging.unsubscribeFromTopic({ topic })
-            .then(() => FirebaseMessaging.deleteToken())
-            .then(() => {
-              localStorage.removeItem(storageKey);
-              button.textContent = text.enable;
-              setStatus(text.denied);
-            });
-        }
-        return FirebaseMessaging.getToken();
-      })
-      .then((result) => {
-        if (result) return;
-        return FirebaseMessaging.subscribeToTopic({ topic });
-      })
-      .catch((error) => {
-        console.error('Unable to restore live notification subscription.', error);
-        setStatus(text.failed);
-      });
-  }
-  if (enabled && !Capacitor.isNativePlatform() && Notification.permission === 'granted') {
-    navigator.serviceWorker.register('firebase-messaging-sw.js')
-      .then((serviceWorkerRegistration) => FirebaseMessaging.getToken({
-        vapidKey: config.vapidKey,
-        serviceWorkerRegistration
-      }))
-      .then(({ token }) => postSubscription('subscribe', token).then(() => {
-        localStorage.setItem(webTokenStorageKey, token);
-      }))
-      .catch((error) => {
-        console.error('Unable to restore live notification subscription.', error);
-        setStatus(text.failed);
-      });
-  }
-  if (enabled && !Capacitor.isNativePlatform() && Notification.permission !== 'granted') {
-    const token = localStorage.getItem(webTokenStorageKey);
-    const removeRemoteSubscription = token ? postSubscription('unsubscribe', token) : Promise.resolve();
-    removeRemoteSubscription
-      .then(() => FirebaseMessaging.deleteToken())
-      .then(() => {
-        localStorage.removeItem(storageKey);
-        localStorage.removeItem(webTokenStorageKey);
-        button.textContent = text.enable;
-        setStatus(text.denied);
-      })
-      .catch((error) => {
-        console.error('Unable to remove revoked web notification subscription.', error);
-        setStatus(text.failed);
-      });
-  }
 }
 
 function selectedLanguage() {
@@ -329,6 +376,54 @@ async function refreshDailyAfterTokenReset() {
   }
 }
 
+async function updateReadingPlanSubscription(token) {
+  const startDate = localStorage.getItem(readingPlanStartDateStorageKey);
+  if (!isValidDateKey(startDate)) throw new Error('reading-plan-not-started');
+  const previousToken = localStorage.getItem(readingPlanTokenStorageKey);
+  await postSubscription('reading-plan-subscribe', token, {
+    language: selectedLanguage(),
+    platform: Capacitor.isNativePlatform() ? 'native' : 'web',
+    startDate
+  });
+  localStorage.setItem(readingPlanTokenStorageKey, token);
+  if (previousToken && previousToken !== token) {
+    try {
+      await postSubscription('reading-plan-unsubscribe', previousToken);
+    } catch (error) {
+      error.activeSubscription = true;
+      throw error;
+    }
+  }
+}
+
+async function refreshPlanAfterTokenReset() {
+  if (localStorage.getItem(readingPlanStorageKey) !== 'true') return;
+  try {
+    await updateReadingPlanSubscription(await getDailyToken(false));
+  } catch (error) {
+    console.error('Unable to refresh reading plan registration after token reset.', error);
+    if (readingPlanStatus) readingPlanStatus.textContent = text.planFailed;
+  }
+}
+
+function setReadingPlanEnabled(enabled, message = enabled ? text.planReady : '') {
+  localStorage.setItem(readingPlanStorageKey, String(enabled));
+  if (readingPlanButton) readingPlanButton.textContent = enabled ? text.planDisable : text.planEnable;
+  if (readingPlanStatus) readingPlanStatus.textContent = message;
+}
+
+async function syncReadingPlanSubscription() {
+  if (!readingPlanButton || localStorage.getItem(readingPlanStorageKey) !== 'true') return;
+  readingPlanStatus.textContent = text.planWorking;
+  try {
+    await updateReadingPlanSubscription(await getDailyToken(false));
+    setReadingPlanEnabled(true);
+  } catch (error) {
+    console.error('Unable to synchronize reading plan notification settings.', error);
+    readingPlanStatus.textContent = error.message === 'permission-denied' ? text.planDenied : text.planFailed;
+  }
+}
+
 function setDailyEnabled(enabled, message = enabled ? text.dailyReady : '') {
   localStorage.setItem(dailyStorageKey, String(enabled));
   dailyButton.textContent = enabled ? text.dailyDisable : text.dailyEnable;
@@ -341,6 +436,52 @@ async function removeRevokedDailySubscription() {
   localStorage.removeItem(dailyStorageKey);
   localStorage.removeItem(dailyTokenStorageKey);
   setDailyEnabled(false, text.dailyDenied);
+}
+
+if (readingPlanButton) {
+  const hasStartDate = isValidDateKey(localStorage.getItem(readingPlanStartDateStorageKey));
+  const enabled = localStorage.getItem(readingPlanStorageKey) === 'true';
+  readingPlanButton.textContent = enabled ? text.planDisable : text.planEnable;
+  if (!isConfigured()) {
+    readingPlanButton.disabled = true;
+    readingPlanStatus.textContent = text.planDisabled;
+  } else {
+    readingPlanButton.disabled = !hasStartDate;
+    readingPlanStatus.textContent = hasStartDate ? (enabled ? text.planReady : '') : text.planStartRequired;
+    readingPlanButton.addEventListener('click', async () => {
+      if (readingPlanButton.disabled) return;
+      readingPlanButton.disabled = true;
+      readingPlanStatus.textContent = text.planWorking;
+      try {
+        const currentlyEnabled = localStorage.getItem(readingPlanStorageKey) === 'true';
+        if (currentlyEnabled) {
+          const token = localStorage.getItem(readingPlanTokenStorageKey) || await getDailyToken(false);
+          await postSubscription('reading-plan-unsubscribe', token);
+          localStorage.removeItem(readingPlanTokenStorageKey);
+          setReadingPlanEnabled(false);
+        } else {
+          await updateReadingPlanSubscription(await getDailyToken(true));
+          setReadingPlanEnabled(true);
+        }
+      } catch (error) {
+        console.error('Unable to update reading plan notification subscription.', error);
+        if (error.activeSubscription) setReadingPlanEnabled(true, text.planFailed);
+        else readingPlanStatus.textContent = error.message === 'permission-denied' ? text.planDenied : text.planFailed;
+      } finally {
+        readingPlanButton.disabled = false;
+      }
+    });
+    window.addEventListener('hope-bible-reading-plan-changed', () => {
+      const startDate = localStorage.getItem(readingPlanStartDateStorageKey);
+      readingPlanButton.disabled = !isValidDateKey(startDate);
+      if (readingPlanButton.disabled) {
+        readingPlanStatus.textContent = text.planStartRequired;
+        return;
+      }
+      void syncReadingPlanSubscription();
+    });
+    if (enabled && hasStartDate) void syncReadingPlanSubscription();
+  }
 }
 
 if (dailyButton) {
