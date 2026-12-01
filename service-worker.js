@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bible-encyclopedia-v40';
+const CACHE_NAME = 'bible-encyclopedia-v41';
 const CORE_ASSETS = [
   'index.html',
   'studies.html',
@@ -6,6 +6,8 @@ const CORE_ASSETS = [
   'bible-reading-plan.html',
   'assets/bible-reading-plan.js',
   'assets/bible-reading-plan-ui.js',
+  'assets/page-language-picker.css',
+  'assets/page-language-picker.js',
   'assets/open-bible-story-localization.js',
   'open-bible-stories.html',
   'interactive-bible-lessons.html',

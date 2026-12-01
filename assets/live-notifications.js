@@ -52,7 +52,8 @@ const text = {
     planDisabled: 'إشعارات القراءة غير مهيأة بعد.',
     planWorking: 'جارٍ تحديث تذكير القراءة…',
     planDenied: 'لم تُمنح صلاحية الإشعارات. يمكنك تفعيلها من إعدادات الجهاز أو المتصفح.',
-    planFailed: 'تعذر تحديث تذكير القراءة. تحقق من اتصال الإنترنت وحاول مجددًا.'
+    planFailed: 'تعذر تحديث تذكير القراءة. تحقق من اتصال الإنترنت وحاول مجددًا.',
+    planServiceUnavailable: 'خدمة تذكير القراءة تحتاج إلى تحديث. حاول مجددًا لاحقًا.'
   },
   en: {
     heading: '🔴 Live Stream',
@@ -80,7 +81,8 @@ const text = {
     planDisabled: 'Reading notifications are not configured yet.',
     planWorking: 'Updating reading reminder…',
     planDenied: 'Notification permission was not granted. Enable it in your device or browser settings.',
-    planFailed: 'Could not update the reading reminder. Check your connection and try again.'
+    planFailed: 'Could not update the reading reminder. Check your connection and try again.',
+    planServiceUnavailable: 'The reading reminder service needs an update. Please try again later.'
   },
   es: {
     heading: '🔴 Transmisión en vivo',
@@ -108,7 +110,8 @@ const text = {
     planDisabled: 'Las notificaciones de lectura aún no están configuradas.',
     planWorking: 'Actualizando el recordatorio de lectura…',
     planDenied: 'No se concedió permiso para los avisos. Actívalo en la configuración del dispositivo o navegador.',
-    planFailed: 'No se pudo actualizar el recordatorio de lectura. Comprueba la conexión e inténtalo de nuevo.'
+    planFailed: 'No se pudo actualizar el recordatorio de lectura. Comprueba la conexión e inténtalo de nuevo.',
+    planServiceUnavailable: 'El servicio de recordatorios de lectura necesita una actualización. Inténtalo más tarde.'
   },
   fr: {
     heading: '🔴 Diffusion en direct',
@@ -136,7 +139,8 @@ const text = {
     planDisabled: 'Les notifications de lecture ne sont pas encore configurées.',
     planWorking: 'Mise à jour du rappel de lecture…',
     planDenied: 'L’autorisation de notification n’a pas été accordée. Activez-la dans les paramètres de l’appareil ou du navigateur.',
-    planFailed: 'Impossible de mettre à jour le rappel de lecture. Vérifiez la connexion et réessayez.'
+    planFailed: 'Impossible de mettre à jour le rappel de lecture. Vérifiez la connexion et réessayez.',
+    planServiceUnavailable: 'Le service de rappel de lecture doit être mis à jour. Réessayez plus tard.'
   }
 }[language];
 
@@ -168,7 +172,17 @@ async function postSubscription(path, token, details = {}) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ token, ...details })
   });
-  if (!response.ok) throw new Error(`Notification service returned ${response.status}`);
+  if (!response.ok) {
+    const error = new Error(`Notification service returned ${response.status}`);
+    error.status = response.status;
+    throw error;
+  }
+}
+
+function readingPlanErrorMessage(error) {
+  if (error.message === 'permission-denied') return text.planDenied;
+  if (error.status === 404) return text.planServiceUnavailable;
+  return text.planFailed;
 }
 
 async function enableNotifications() {
@@ -402,7 +416,7 @@ async function refreshPlanAfterTokenReset() {
     await updateReadingPlanSubscription(await getDailyToken(false));
   } catch (error) {
     console.error('Unable to refresh reading plan registration after token reset.', error);
-    if (readingPlanStatus) readingPlanStatus.textContent = text.planFailed;
+    if (readingPlanStatus) readingPlanStatus.textContent = readingPlanErrorMessage(error);
   }
 }
 
@@ -420,7 +434,7 @@ async function syncReadingPlanSubscription() {
     setReadingPlanEnabled(true);
   } catch (error) {
     console.error('Unable to synchronize reading plan notification settings.', error);
-    readingPlanStatus.textContent = error.message === 'permission-denied' ? text.planDenied : text.planFailed;
+    readingPlanStatus.textContent = readingPlanErrorMessage(error);
   }
 }
 
@@ -466,7 +480,7 @@ if (readingPlanButton) {
       } catch (error) {
         console.error('Unable to update reading plan notification subscription.', error);
         if (error.activeSubscription) setReadingPlanEnabled(true, text.planFailed);
-        else readingPlanStatus.textContent = error.message === 'permission-denied' ? text.planDenied : text.planFailed;
+        else readingPlanStatus.textContent = readingPlanErrorMessage(error);
       } finally {
         readingPlanButton.disabled = false;
       }
