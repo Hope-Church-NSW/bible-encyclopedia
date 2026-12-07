@@ -73,6 +73,11 @@ jobs:
             > "$RUNNER_TEMP/appstoreconnect/api_key.json"
           echo "APPLE_API_KEY_JSON=$RUNNER_TEMP/appstoreconnect/api_key.json" >> "$GITHUB_ENV"
 
+      - name: Configure Fastlane Deliver
+        run: |
+          mkdir -p fastlane
+          printf '%s\n' 'app_identifier("com.hopenations.bibleencyclopedia")' > fastlane/Deliverfile
+
       - name: Submit uploaded build for App Store review
         env:
           MARKETING_VERSION: ${{ inputs.marketing_version }}
