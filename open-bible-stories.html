@@ -203,6 +203,16 @@ h1{
     font-weight:900;
 }
 
+.story-progress-badge{
+    display:inline-flex;
+    padding:3px 9px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    color:var(--gold-light);
+    font-size:12px;
+    font-weight:800;
+}
+
 .story-reference{
     margin:0;
     font-size:14px;
@@ -286,6 +296,7 @@ h1{
 
 <script src="assets/bible-reading-plan.js"></script>
 <script src="assets/open-bible-story-localization.js"></script>
+<script src="assets/learning-progress.js"></script>
 <script src="assets/page-language-picker.js"></script>
 <script>
 const search = document.getElementById('storySearch');
@@ -327,6 +338,15 @@ function renderStories() {
         reference.className = 'story-reference';
         reference.textContent = localization.reference(story);
         copy.append(number, title, reference);
+        const progress = globalThis.HOPE_BIBLE_LEARNING_PROGRESS.get(story.id, story.frames.length);
+        if (progress.started) {
+            const badge = document.createElement('span');
+            badge.className = 'story-progress-badge';
+            badge.textContent = progress.completed
+                ? localization.ui.storyCompleted
+                : localization.ui.storyInProgress;
+            copy.appendChild(badge);
+        }
         link.append(image, copy);
         grid.appendChild(link);
     });

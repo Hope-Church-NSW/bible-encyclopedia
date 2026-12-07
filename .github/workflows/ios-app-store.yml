@@ -6,12 +6,12 @@ on:
       marketing_version:
         description: Candidate from release-versions.json; verify it matches the intended App Store version
         required: true
-        default: '1.9'
+        default: '1.9.2'
         type: string
       build_number:
         description: Candidate from release-versions.json; must exceed the latest checked App Store Connect build
         required: true
-        default: '27'
+        default: '29'
         type: string
 
 permissions:
@@ -66,6 +66,14 @@ jobs:
           [[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]]
           test "$BUILD_NUMBER" -gt "$LATEST_BUILD_NUMBER"
           test "$BUILD_NUMBER" -le 2100000000
+
+      - name: Verify live player is deployed
+        run: |
+          curl --fail --silent --show-error https://hchurchbible.org/live-player.html --output "$RUNNER_TEMP/live-player.html"
+          grep -Fq 'youtube.com/embed/live_stream?channel=UCA4fnbG89etO0KZ0tbzA2Dw' "$RUNNER_TEMP/live-player.html"
+          grep -Fq 'referrerpolicy="strict-origin-when-cross-origin"' "$RUNNER_TEMP/live-player.html"
+          curl --fail --silent --show-error https://hchurchbible.org/church.html --output "$RUNNER_TEMP/church.html"
+          grep -Fq 'src="https://hchurchbible.org/live-player.html"' "$RUNNER_TEMP/church.html"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4

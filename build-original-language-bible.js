@@ -19,6 +19,18 @@ function cleanUsfm(value) {
     .trim();
 }
 
+function parseWords(value) {
+  const words = [];
+  const marker = /\\\+?w\s+([^|\\]+)(?:\|([^\\]*))?\\\+?w\*/g;
+  for (const match of value.matchAll(marker)) {
+    const attributes = match[2] || '';
+    const strong = attributes.match(/\bstrong="([HG][^"]+)"/)?.[1] || '';
+    const morphology = attributes.match(/\bx-morph="([^"]+)"/)?.[1] || '';
+    words.push([match[1].trim(), strong, morphology]);
+  }
+  return words;
+}
+
 function parseDirectory(directory) {
   const result = {};
   const files = fs.readdirSync(directory).filter(file => /\.usfm$/i.test(file));
@@ -32,7 +44,12 @@ function parseDirectory(directory) {
     const save = () => {
       if (!current) return;
       const text = cleanUsfm(current.text);
-      if (text) result[`${book}:${current.chapter}:${current.verse}`] = text;
+      if (text) {
+        result[`${book}:${current.chapter}:${current.verse}`] = {
+          text,
+          words: parseWords(current.text)
+        };
+      }
     };
     for (const line of content.split('\n')) {
       const chapterMatch = line.match(/^\\c\s+(\d+)/);
@@ -68,13 +85,14 @@ const greek = parseDirectory(path.join(__dirname, 'sources', 'original-languages
 const greekTraditional = parseDirectory(path.join(__dirname, 'sources', 'original-languages', 'grctr'));
 const bible = JSON.parse(fs.readFileSync(path.join(__dirname, 'bible.json'), 'utf8'));
 const verses = {};
+const wordVerses = {};
 let missing = 0;
 const missingByBook = {};
 for (const verse of bible) {
   const key = `${verse.book}:${verse.chapter}:${verse.verse}`;
   const isNewTestament = Number(verse.book.slice(0, 2)) >= 40;
-  const text = isNewTestament ? (greek[key] || greekTraditional[key]) : hebrew[key];
-  if (!text) {
+  const original = isNewTestament ? (greek[key] || greekTraditional[key]) : hebrew[key];
+  if (!original?.text) {
     missing += 1;
     missingByBook[verse.book] ??= [];
     missingByBook[verse.book].push(`${verse.chapter}:${verse.verse}`);
@@ -83,19 +101,64 @@ for (const verse of bible) {
   verses[key] = {
     language: isNewTestament ? 'اليونانية' : inRange(verse.book, verse.chapter, verse.verse),
     direction: isNewTestament ? 'ltr' : 'rtl',
-    text
+    text: original.text
   };
+  if (original.words.length) wordVerses[key] = original.words;
 }
 
+const sources = {
+  old_testament: { name: 'Westminster Leningrad Codex Hebrew OT', id: 'hboWLC', license: 'Public Domain', url: 'https://ebible.org/find/details.php?id=hboWLC' },
+  new_testament: { name: 'Byzantine Greek New Testament (1904 Patriarchal Text); Textus Receptus fallback', id: 'grcbyz / grctr', license: 'Public Domain', url: 'https://ebible.org/find/details.php?id=grcbyz' }
+};
 const output = {
   schema_version: 1,
   generated_at: new Date().toISOString(),
-  sources: {
-    old_testament: { name: 'Westminster Leningrad Codex Hebrew OT', id: 'hboWLC', license: 'Public Domain', url: 'https://ebible.org/find/details.php?id=hboWLC' },
-    new_testament: { name: 'Byzantine Greek New Testament (1904 Patriarchal Text); Textus Receptus fallback', id: 'grcbyz / grctr', license: 'Public Domain', url: 'https://ebible.org/find/details.php?id=grcbyz' }
-  },
+  sources,
   verses
 };
-fs.writeFileSync(path.join(__dirname, 'original-language-bible.json'), `${JSON.stringify(output)}\n`, 'utf8');
-fs.writeFileSync(path.join(__dirname, 'original-language-gaps.json'), `${JSON.stringify(missingByBook, null, 2)}\n`, 'utf8');
-console.log(JSON.stringify({ verses: Object.keys(verses).length, missing, hebrew: Object.keys(hebrew).length, greek: Object.keys(greek).length }));
+const wordOutput = {
+  schema_version: 1,
+  generated_at: new Date().toISOString(),
+  sources,
+  fields: ['original_word', 'strong_number', 'morphology_code'],
+  books: Object.fromEntries(bookKeys.map(book => [book, {}]))
+};
+for (const [key, words] of Object.entries(wordVerses)) {
+  const book = key.slice(0, key.indexOf(':'));
+  wordOutput.books[book][key] = words;
+}
+
+function writeGeneratedJson(file, value, indent = 0, ignoreGeneratedAt = false) {
+  const target = path.join(__dirname, file);
+  if (fs.existsSync(target)) {
+    const existingText = fs.readFileSync(target, 'utf8');
+    if (ignoreGeneratedAt) {
+      const existing = JSON.parse(existingText);
+      const previousContent = { ...existing };
+      const nextContent = { ...value };
+      delete previousContent.generated_at;
+      delete nextContent.generated_at;
+      if (JSON.stringify(previousContent) === JSON.stringify(nextContent)) return false;
+    } else if (existingText === `${JSON.stringify(value, null, indent)}\n`) {
+      return false;
+    }
+  }
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, `${JSON.stringify(value, null, indent)}\n`, 'utf8');
+  return true;
+}
+
+writeGeneratedJson('original-language-bible.json', output, 0, true);
+writeGeneratedJson('original-language-gaps.json', missingByBook, 2);
+for (const [book, verses] of Object.entries(wordOutput.books)) {
+  writeGeneratedJson(path.join('assets', 'original-language-words', `${book}.json`), {
+    schema_version: wordOutput.schema_version,
+    generated_at: wordOutput.generated_at,
+    book,
+    sources,
+    fields: wordOutput.fields,
+    verses
+  }, 0, true);
+}
+const wordCount = Object.values(wordVerses).reduce((total, words) => total + words.length, 0);
+console.log(JSON.stringify({ verses: Object.keys(verses).length, missing, wordVerses: Object.keys(wordVerses).length, wordCount, wordBooks: Object.keys(wordOutput.books).length, hebrew: Object.keys(hebrew).length, greek: Object.keys(greek).length }));

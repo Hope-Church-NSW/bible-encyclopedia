@@ -34,6 +34,13 @@ jobs:
       - name: Build website
         run: npm run build:web
 
+      - name: Verify live player page
+        run: |
+          test -s dist/live-player.html
+          grep -Fq 'youtube.com/embed/live_stream?channel=UCA4fnbG89etO0KZ0tbzA2Dw' dist/live-player.html
+          grep -Fq 'referrerpolicy="strict-origin-when-cross-origin"' dist/live-player.html
+          grep -Fq 'src="https://hchurchbible.org/live-player.html"' dist/church.html
+
       - name: Detect church YouTube live stream
         run: node detect-youtube-live.js dist/live-status.json
 

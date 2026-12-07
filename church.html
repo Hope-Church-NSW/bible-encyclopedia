@@ -282,6 +282,19 @@ main{
     border-radius:12px;
 }
 
+.live-watch-link{
+    display:inline-block;
+    margin-top:12px;
+    padding:11px 18px;
+    border:1px solid var(--line);
+    border-radius:11px;
+    color:#071a2b;
+    background:linear-gradient(145deg,var(--gold2),var(--gold));
+    font-size:16px;
+    font-weight:700;
+    text-decoration:none;
+}
+
 .live-notification-controls{
     margin-top:16px;
     text-align:center;
@@ -1134,7 +1147,7 @@ footer{
 
 <div class="live-player">
 <iframe
-    data-src="https://www.youtube.com/embed/live_stream?channel=UCA4fnbG89etO0KZ0tbzA2Dw"
+    src="https://hchurchbible.org/live-player.html"
     title="البث المباشر لكنيسة رجاء الأمم سيدني على YouTube"
     loading="lazy"
     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -1142,27 +1155,17 @@ footer{
     allowfullscreen
 ></iframe>
 </div>
-<script>
-(() => {
-    const livePlayer = document.querySelector(".live-player");
-    const liveFrame = livePlayer?.querySelector("iframe");
-    if (!livePlayer || !liveFrame) return;
-
-    const playerUrl = new URL(liveFrame.dataset.src);
-
-    if (window.Capacitor?.getPlatform?.() === "ios") {
-        const appOrigin = "https://com.hopenations.bibleencyclopedia";
-        playerUrl.searchParams.set("enablejsapi", "1");
-        playerUrl.searchParams.set("origin", appOrigin);
-        playerUrl.searchParams.set("widget_referrer", appOrigin);
-    }
-
-    liveFrame.src = playerUrl.toString();
-})();
-</script>
 <p class="live-player-caption">
 شاهدوا البث المباشر لاجتماعات كنيسة رجاء الأمم سيدني: الأحد الساعة 10:00 صباحًا، والأربعاء والجمعة الساعة 7:00 مساءً (بتوقيت سيدني)
 </p>
+<a
+    class="live-watch-link"
+    href="https://www.youtube.com/@HCNSW/live"
+    target="_blank"
+    rel="noopener noreferrer"
+>
+مشاهدة البث مباشرةً على YouTube
+</a>
 
 <div class="live-notification-controls">
 <button id="liveNotificationButton" class="live-notification-button" type="button" disabled>

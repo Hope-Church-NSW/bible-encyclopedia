@@ -667,6 +667,33 @@ main{
     background:var(--panel2);
 }
 
+.personal-note-result{
+    width:100%;
+    padding:14px 10px;
+    border:0;
+    border-bottom:1px solid var(--line);
+    color:var(--white);
+    background:transparent;
+    text-align:start;
+    cursor:pointer;
+    line-height:1.8;
+}
+
+.personal-note-result:hover{
+    background:var(--panel2);
+}
+
+.personal-note-topic{
+    display:block;
+    color:var(--gold2);
+    font-weight:800;
+}
+
+.personal-note-text{
+    display:block;
+    white-space:pre-wrap;
+}
+
 .search-reference{
     display:block;
     color:var(--gold2);
@@ -962,6 +989,62 @@ body.project-unified-header.project-bible-page .project-header{
     white-space:pre-wrap;
 }
 
+.verse-notes-form{
+    display:grid;
+    gap:12px;
+}
+
+.verse-notes-form label{
+    display:grid;
+    gap:6px;
+    color:var(--gold2);
+    font-weight:800;
+}
+
+.verse-notes-form input,
+.verse-notes-form textarea{
+    width:100%;
+    padding:12px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    color:var(--white);
+    background:var(--panel2);
+    font:inherit;
+}
+
+.verse-notes-form textarea{
+    min-height:150px;
+    resize:vertical;
+}
+
+.verse-notes-actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+}
+
+.verse-notes-actions button,
+.verse-notes-actions label{
+    min-height:42px;
+    padding:8px 12px;
+    border:1px solid var(--line);
+    border-radius:9px;
+    color:var(--white);
+    background:var(--panel2);
+    cursor:pointer;
+    font:700 14px/1.5 Arial,sans-serif;
+}
+
+.verse-notes-actions input[type="file"]{
+    display:none;
+}
+
+.verse-notes-status{
+    min-height:1.5em;
+    margin:0;
+    color:var(--gold2);
+}
+
 .feature-content.cross-reference-content{
     white-space:normal;
 }
@@ -1020,6 +1103,8 @@ body.project-unified-header.project-bible-page .project-header{
 .geography-list{display:grid;gap:10px}.geography-item{padding:13px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}.geography-item h4{margin:0;color:var(--gold2);font-size:17px}.geography-kind{display:inline-block;margin-inline-start:7px;color:var(--muted);font-size:12px}.geography-item p{margin:5px 0 0;color:var(--white);line-height:1.7;white-space:normal}.geography-map{margin-top:10px}
 
 .original-language-modal{z-index:1100}.language-body{padding:20px}.language-block{padding:16px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}.language-block + .language-block{margin-top:12px}.language-label{margin:0 0 8px;color:var(--gold2);font-size:15px}.language-arabic,.language-original,.language-meaning{margin:0;color:var(--white);font-size:19px;line-height:2}.language-original{font-family:"SBL Hebrew","Ezra SIL","SBL Greek","Gentium Plus","Times New Roman",serif;font-size:23px}.language-meaning-note{display:block;margin-top:8px;color:var(--muted);font-size:12px;line-height:1.7}.language-source{margin:12px 0 0;color:var(--muted);font-size:12px;line-height:1.7}.language-loading{padding:22px;color:var(--white)}
+.translation-comparison-card{padding:16px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}.translation-comparison-card + .translation-comparison-card{margin-top:12px}.translation-comparison-label{margin:0 0 8px;color:var(--gold2);font-size:15px}.translation-comparison-text{margin:0;color:var(--white);font-size:19px;line-height:2;white-space:pre-wrap}.translation-comparison-error{color:var(--muted)}
+.original-word-list{display:flex;flex-wrap:wrap;gap:8px}.original-word-card{min-width:120px;max-width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}.original-word-text{display:block;color:var(--white);font-family:"SBL Hebrew","Ezra SIL","SBL Greek","Gentium Plus","Times New Roman",serif;font-size:21px;line-height:1.7}.original-word-metadata{display:block;margin-top:3px;color:var(--muted);font-size:12px;line-height:1.6}.original-word-gloss{color:var(--gold2)}.original-language-glosses{margin:8px 0 0;color:var(--white);line-height:1.8}
 
 .commentary-explanation p{
     margin:0;
@@ -1302,6 +1387,15 @@ body.project-unified-header.project-bible-page .project-header{
             </button>
 
             <button
+                id="translationComparisonButton"
+                class="modal-action"
+                onclick="verseFeature('translations')"
+                type="button"
+            >
+                🌐 مقارنة الترجمات
+            </button>
+
+            <button
                 class="modal-action"
                 onclick="verseFeature('places')"
                 type="button"
@@ -1315,6 +1409,14 @@ body.project-unified-header.project-bible-page .project-header{
                 type="button"
             >
                 📚 التفسير
+            </button>
+
+            <button
+                class="modal-action"
+                onclick="verseFeature('notes')"
+                type="button"
+            >
+                📝 ملاحظاتي وحفظ الآية
             </button>
 
             <div class="highlight-picker" aria-label="ألوان تظليل الآية">
@@ -1398,24 +1500,39 @@ const APP_LANGUAGE = ["ar","en","es","fr"].includes(localStorage.getItem("bibleA
 const ENGLISH_MODE = APP_LANGUAGE === "en";
 const SPANISH_MODE = APP_LANGUAGE === "es";
 const FRENCH_MODE = APP_LANGUAGE === "fr";
-const BIBLE_URL = {
+const BIBLE_TRANSLATION_URLS = {
     ar:"bible.json",
     en:"bible-en.json",
     es:"bible-es.json",
     fr:"bible-fr.json"
-}[APP_LANGUAGE];
+};
+const BIBLE_URL = BIBLE_TRANSLATION_URLS[APP_LANGUAGE];
 const ui = (arabic, english, spanish, french) => FRENCH_MODE ? (french || english) : SPANISH_MODE ? (spanish || arabic) : ENGLISH_MODE ? english : arabic;
+const TRANSLATION_CACHE_LIMIT = 12;
 const CROSS_REFERENCES_URL = "cross-references.json";
 const VERSE_GEOGRAPHY_URL = "verse-geography.json";
 const ORIGINAL_LANGUAGE_URL = "original-language-bible.json";
+const ORIGINAL_LANGUAGE_WORDS_PATH = "assets/original-language-words/";
+const ORIGINAL_LANGUAGE_WORD_CACHE_LIMIT = 3;
+const ORIGINAL_LANGUAGE_STUDY_PATH = "assets/original-language-study/";
+const ORIGINAL_LANGUAGE_STUDY_CACHE_LIMIT = 3;
+const ORIGINAL_LANGUAGE_LEXICON_PATH = "assets/original-language-lexicon/";
+const ORIGINAL_LANGUAGE_LEXICON_CACHE_LIMIT = 8;
 const READER_PREFERENCES_KEY = "bibleReaderPreferencesV1";
 const VERSE_HIGHLIGHTS_KEY = "bibleVerseHighlightsV1";
+const VERSE_NOTES_KEY = "bibleVerseNotesV1";
+const VERSE_BOOKMARKS_KEY = "bibleVerseBookmarksV1";
 const READER_FONTS = {
     default:'Arial,"Helvetica Neue",Tahoma,sans-serif',
     naskh:'"Geeza Pro","Noto Naskh Arabic","Traditional Arabic",serif',
     serif:'Georgia,"Times New Roman","Geeza Pro",serif',
     mono:'"Courier New","Noto Sans Mono",monospace'
 };
+const translationChapterCache = new Map();
+let translationComparisonRequest = 0;
+
+document.getElementById("translationComparisonButton").textContent =
+    `🌐 ${ui("مقارنة الترجمات","Compare translations","Comparar traducciones","Comparer les traductions")}`;
 
 function readStoredObject(key){
     try{
@@ -1431,6 +1548,8 @@ let readerPreferences = Object.assign(
     readStoredObject(READER_PREFERENCES_KEY)
 );
 let verseHighlights = readStoredObject(VERSE_HIGHLIGHTS_KEY);
+let verseNotes = readStoredObject(VERSE_NOTES_KEY);
+let verseBookmarks = readStoredObject(VERSE_BOOKMARKS_KEY);
 
 function applyReaderPreferences(){
     if(!["blue","white","black"].includes(readerPreferences.theme)) readerPreferences.theme = "blue";
@@ -1495,6 +1614,268 @@ function setVerseHighlight(color){
     if(chapterVerse) chapterVerse.dataset.highlight = color;
     if(modalVerse) modalVerse.dataset.highlight = color;
     updateHighlightControls(color);
+}
+
+function validVerseStorageKey(key){
+    return typeof key === "string" && /^[A-Za-z0-9-]+:[1-9]\d*:[1-9]\d*$/.test(key);
+}
+
+function writeStudyStorage(key,value){
+    try{
+        localStorage.setItem(key,JSON.stringify(value));
+        return true;
+    }catch(error){
+        console.error(`Unable to save study data to ${key}.`,error);
+        const status = document.getElementById("verseNotesStatus") || document.getElementById("studyWorkspaceStatus");
+        if(status) status.textContent = ui(
+            "تعذر حفظ البيانات على هذا الجهاز. تحقق من مساحة التخزين.",
+            "Could not save this data on the device. Check available storage.",
+            "No se pudieron guardar estos datos en el dispositivo. Comprueba el espacio disponible.",
+            "Impossible d’enregistrer ces données sur l’appareil. Vérifiez l’espace disponible."
+        );
+        return false;
+    }
+}
+
+function renderVerseNotes(){
+    if(!currentVerse) return;
+    const key = verseStorageKey(currentVerse);
+    const saved = verseNotes[key] && typeof verseNotes[key] === "object" ? verseNotes[key] : {};
+    const bookmarked = verseBookmarks[key] === true;
+    const content = document.getElementById("featureContent");
+    content.innerHTML = `
+        <form class="verse-notes-form" onsubmit="saveVerseNote(); return false;">
+            <p>${ui(
+                "الملاحظات والعلامات تُحفظ محليًا على هذا الجهاز فقط.",
+                "Notes and bookmarks are stored locally on this device only.",
+                "Las notas y marcadores se guardan solo en este dispositivo.",
+                "Les notes et marque-pages sont enregistrés uniquement sur cet appareil."
+            )}</p>
+            <label for="verseNoteTopic">${ui("الموضوع (اختياري)","Topic (optional)","Tema (opcional)","Sujet (facultatif)")}</label>
+            <input id="verseNoteTopic" type="text" maxlength="100" value="${escapeHTML(saved.topic || "")}">
+            <label for="verseNoteText">${ui("ملاحظتي على الآية","My note on this verse","Mi nota sobre este versículo","Ma note sur ce verset")}</label>
+            <textarea id="verseNoteText" maxlength="20000">${escapeHTML(saved.text || "")}</textarea>
+            <div class="verse-notes-actions">
+                <button type="submit">${ui("حفظ الملاحظة","Save note","Guardar nota","Enregistrer la note")}</button>
+                <button type="button" onclick="toggleVerseBookmark()">${bookmarked
+                    ? ui("★ إزالة من المحفوظات","★ Remove bookmark","★ Quitar marcador","★ Retirer le marque-page")
+                    : ui("☆ حفظ الآية","☆ Bookmark verse","☆ Guardar versículo","☆ Marquer le verset")}</button>
+                <button type="button" onclick="exportStudyNotes()">${ui("تصدير نسخة احتياطية","Export backup","Exportar copia","Exporter une sauvegarde")}</button>
+                <label for="studyNotesImport">${ui("استيراد نسخة","Import backup","Importar copia","Importer une sauvegarde")}<input id="studyNotesImport" type="file" accept="application/json,.json" onchange="importStudyNotes(this)"></label>
+            </div>
+            <p id="verseNotesStatus" class="verse-notes-status" role="status" aria-live="polite"></p>
+        </form>
+    `;
+}
+
+function saveVerseNote(){
+    if(!currentVerse) return;
+    const key = verseStorageKey(currentVerse);
+    const text = document.getElementById("verseNoteText").value.trim();
+    const topic = document.getElementById("verseNoteTopic").value.trim();
+    const next = Object.assign(Object.create(null),verseNotes);
+    if(text || topic){
+        next[key] = {text:text,topic:topic,updatedAt:new Date().toISOString()};
+    }else{
+        delete next[key];
+    }
+    if(!writeStudyStorage(VERSE_NOTES_KEY,next)) return;
+    verseNotes = next;
+    document.getElementById("verseNotesStatus").textContent = ui(
+        "تم حفظ الملاحظة على هذا الجهاز.",
+        "Note saved on this device.",
+        "Nota guardada en este dispositivo.",
+        "Note enregistrée sur cet appareil."
+    );
+}
+
+function toggleVerseBookmark(){
+    if(!currentVerse) return;
+    const key = verseStorageKey(currentVerse);
+    const next = Object.assign(Object.create(null),verseBookmarks);
+    if(next[key] === true) delete next[key];
+    else next[key] = true;
+    if(!writeStudyStorage(VERSE_BOOKMARKS_KEY,next)) return;
+    verseBookmarks = next;
+    renderVerseNotes();
+    document.getElementById("verseNotesStatus").textContent = ui(
+        "تم تحديث الآية المحفوظة.",
+        "Bookmark updated.",
+        "Marcador actualizado.",
+        "Marque-page mis à jour."
+    );
+}
+
+function openPersonalNotes(){
+    currentTestament = null;
+    currentBook = null;
+    currentChapter = null;
+    currentVerse = null;
+    updateBibleLocation({});
+    showBibleHomeButton(false);
+    app.innerHTML = `
+        <section class="workspace">
+            <div class="inner-topbar">
+                <button class="inner-back" type="button" onclick="renderStart()">${ui("← رجوع","← Back","← Volver","← Retour")}</button>
+                <h2 class="inner-title">${ui("ملاحظاتي المحفوظة","My saved notes","Mis notas guardadas","Mes notes enregistrées")}</h2>
+            </div>
+            <div class="search-container">
+                <div class="search-form">
+                    <input id="personalNotesSearch" class="search-input" type="search" autocomplete="off" placeholder="${ui("ابحث في الموضوع أو الملاحظة أو مرجع الآية","Search topic, note, or verse reference","Busca tema, nota o referencia","Rechercher un sujet, une note ou une référence")}">
+                    <button class="search-submit" type="button" onclick="renderPersonalNotesResults()">${ui("بحث","Search","Buscar","Rechercher")}</button>
+                </div>
+                <div class="verse-notes-actions">
+                    <button type="button" onclick="exportStudyNotes()">${ui("تصدير نسخة احتياطية","Export backup","Exportar copia","Exporter une sauvegarde")}</button>
+                    <label for="studyNotesImport">${ui("استيراد نسخة","Import backup","Importar copia","Importer une sauvegarde")}<input id="studyNotesImport" type="file" accept="application/json,.json" onchange="importStudyNotes(this)"></label>
+                </div>
+                <p id="studyWorkspaceStatus" class="verse-notes-status" role="status" aria-live="polite"></p>
+                <div id="personalNotesResults"></div>
+            </div>
+        </section>
+    `;
+    const searchInput = document.getElementById("personalNotesSearch");
+    searchInput.addEventListener("input",renderPersonalNotesResults);
+    searchInput.addEventListener("keydown",function(event){
+        if(event.key === "Enter") renderPersonalNotesResults();
+    });
+    renderPersonalNotesResults();
+}
+
+function renderPersonalNotesResults(){
+    const results = document.getElementById("personalNotesResults");
+    if(!results) return;
+    const query = normalizeArabicSearch(document.getElementById("personalNotesSearch").value);
+    const keys = new Set(
+        Object.keys(verseNotes).concat(
+            Object.keys(verseBookmarks).filter(function(key){return verseBookmarks[key] === true})
+        )
+    );
+    const entries = Array.from(keys).filter(validVerseStorageKey).map(function(key){
+        const parts = key.split(":");
+        const note = verseNotes[key] && typeof verseNotes[key] === "object" ? verseNotes[key] : {};
+        const bookmark = verseBookmarks[key] === true;
+        const book = parts[0];
+        const reference = `${BOOK_NAMES[book] || book} ${parts[1]}:${parts[2]}`;
+        const text = typeof note.text === "string" ? note.text : "";
+        const topic = typeof note.topic === "string" ? note.topic : "";
+        return {key:key,reference:reference,text:text,topic:topic,bookmark:bookmark};
+    }).filter(function(entry){
+        return !query || normalizeArabicSearch([entry.key,entry.reference,entry.topic,entry.text].join(" ")).includes(query);
+    });
+    if(!entries.length){
+        results.innerHTML = `<div class="empty">${ui(
+            query ? "لا توجد ملاحظات أو آيات محفوظة تطابق البحث." : "لا توجد ملاحظات أو آيات محفوظة بعد.",
+            query ? "No saved notes or verses match this search." : "No notes or bookmarked verses yet.",
+            query ? "No hay notas ni versículos guardados que coincidan." : "Aún no hay notas ni versículos guardados.",
+            query ? "Aucune note ou aucun verset enregistré ne correspond." : "Aucune note ni aucun verset enregistré pour le moment."
+        )}</div>`;
+        return;
+    }
+    results.innerHTML = `
+        <div class="empty">${ui("عدد العناصر المحفوظة:","Saved items:","Elementos guardados:","Éléments enregistrés :")} ${new Intl.NumberFormat(APP_LANGUAGE).format(entries.length)}</div>
+        <div class="search-results">${entries.map(function(entry){
+            const noteText = entry.text || ui("آية محفوظة دون ملاحظة نصية.","Bookmarked verse without a note.","Versículo guardado sin nota.","Verset marqué sans note.");
+            return `<button class="personal-note-result" type="button" onclick="openSavedVerse('${entry.key}')">
+                <span class="search-reference">${escapeHTML(entry.reference)}${entry.bookmark ? " ★" : ""}</span>
+                ${entry.topic ? `<span class="personal-note-topic">${escapeHTML(entry.topic)}</span>` : ""}
+                <span class="personal-note-text">${escapeHTML(noteText)}</span>
+            </button>`;
+        }).join("")}</div>
+    `;
+}
+
+function openSavedVerse(key){
+    if(!validVerseStorageKey(key)) return;
+    const [book,chapter,verse] = key.split(":");
+    if(!BOOK_NAMES[book] || !verseLookup.has(key)){
+        const status = document.getElementById("studyWorkspaceStatus");
+        if(status) status.textContent = ui(
+            "مرجع الآية غير موجود في نص الكتاب المحمّل.",
+            "This verse reference is not present in the loaded Bible text.",
+            "La referencia no aparece en el texto bíblico cargado.",
+            "Cette référence n’est pas présente dans le texte biblique chargé."
+        );
+        return;
+    }
+    openChapter(book,Number(chapter));
+    openVerse(book,Number(chapter),Number(verse));
+    verseFeature("notes");
+}
+
+function exportStudyNotes(){
+    const backup = {
+        format:"hope-bible-study-notes",
+        version:1,
+        exportedAt:new Date().toISOString(),
+        notes:verseNotes,
+        bookmarks:Object.keys(verseBookmarks).filter(function(key){return validVerseStorageKey(key) && verseBookmarks[key] === true})
+    };
+    const blob = new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "bible-study-notes-backup.json";
+    link.click();
+    setTimeout(function(){URL.revokeObjectURL(url)},1000);
+}
+
+function importStudyNotes(input){
+    const file = input && input.files && input.files[0];
+    if(!file) return;
+    const status = document.getElementById("verseNotesStatus") || document.getElementById("studyWorkspaceStatus");
+    if(file.size > 10 * 1024 * 1024){
+        if(status) status.textContent = ui(
+            "حجم ملف النسخة الاحتياطية أكبر من 10 ميغابايت.",
+            "The backup file exceeds the 10 MB limit.",
+            "El archivo de copia supera el límite de 10 MB.",
+            "Le fichier de sauvegarde dépasse la limite de 10 Mo."
+        );
+        input.value = "";
+        return;
+    }
+    const reader = new FileReader();
+    reader.onerror = function(){
+        console.error("Unable to read the selected Bible study backup.");
+        const currentStatus = document.getElementById("verseNotesStatus") || document.getElementById("studyWorkspaceStatus");
+        if(currentStatus) currentStatus.textContent = ui("تعذر قراءة ملف النسخة الاحتياطية.","Could not read the backup file.","No se pudo leer el archivo de copia.","Impossible de lire le fichier de sauvegarde.");
+    };
+    reader.onload = function(){
+        try{
+            const backup = JSON.parse(String(reader.result));
+            if(!backup || backup.format !== "hope-bible-study-notes" || backup.version !== 1 || !backup.notes || typeof backup.notes !== "object" || Array.isArray(backup.notes) || !Array.isArray(backup.bookmarks)){
+                throw new Error("The selected file is not a supported study-notes backup.");
+            }
+            const mergedNotes = Object.assign(Object.create(null),verseNotes);
+            Object.keys(backup.notes).forEach(function(key){
+                const note = backup.notes[key];
+                if(validVerseStorageKey(key) && note && typeof note === "object" && typeof note.text === "string" && note.text.length <= 20000 && typeof note.topic === "string" && note.topic.length <= 100 && !mergedNotes[key]){
+                    mergedNotes[key] = {text:note.text,topic:note.topic,updatedAt:typeof note.updatedAt === "string" ? note.updatedAt : ""};
+                }
+            });
+            const mergedBookmarks = Object.assign(Object.create(null),verseBookmarks);
+            backup.bookmarks.forEach(function(key){
+                if(validVerseStorageKey(key)) mergedBookmarks[key] = true;
+            });
+            if(!writeStudyStorage(VERSE_NOTES_KEY,mergedNotes) || !writeStudyStorage(VERSE_BOOKMARKS_KEY,mergedBookmarks)) return;
+            verseNotes = mergedNotes;
+            verseBookmarks = mergedBookmarks;
+            if(document.getElementById("verseNoteText")) renderVerseNotes();
+            else renderPersonalNotesResults();
+            const currentStatus = document.getElementById("verseNotesStatus") || document.getElementById("studyWorkspaceStatus");
+            if(currentStatus) currentStatus.textContent = ui(
+                "تم دمج النسخة الاحتياطية؛ بقيت الملاحظات الحالية عند تعارضها.",
+                "Backup merged; existing notes were kept where entries conflicted.",
+                "Copia combinada; se conservaron las notas actuales en caso de conflicto.",
+                "Sauvegarde fusionnée ; les notes existantes ont été conservées en cas de conflit."
+            );
+        }catch(error){
+            console.error("Unable to import the Bible study backup.",error);
+            const currentStatus = document.getElementById("verseNotesStatus") || document.getElementById("studyWorkspaceStatus") || status;
+            if(currentStatus) currentStatus.textContent = ui("ملف النسخة غير صالح أو غير مدعوم.","The backup file is invalid or unsupported.","El archivo de copia no es válido o no es compatible.","Le fichier de sauvegarde est invalide ou non pris en charge.");
+        }
+    };
+    reader.readAsText(file);
+    input.value = "";
 }
 
 applyReaderPreferences();
@@ -1762,6 +2143,11 @@ let crossReferencesData = null;
 let verseGeographyData = null;
 
 let originalLanguageData = null;
+const originalLanguageWordCache = new Map();
+const originalLanguageStudyCache = new Map();
+const originalLanguageLexiconCache = new Map();
+let originalLanguageMorphologyData = null;
+let originalLanguageRequest = 0;
 
 const commentaryCache = {};
 
@@ -1889,6 +2275,26 @@ function renderStart(){
 
                     <div class="main-icon-description">
                         البحث في نص الكتاب المقدس
+                    </div>
+
+                </button>
+
+                <button
+                    class="main-icon"
+                    type="button"
+                    onclick="openPersonalNotes()"
+                >
+
+                    <div class="main-icon-symbol">
+                        📝
+                    </div>
+
+                    <div class="main-icon-title">
+                        ${ui("ملاحظاتي المحفوظة","My saved notes","Mis notas guardadas","Mes notes enregistrées")}
+                    </div>
+
+                    <div class="main-icon-description">
+                        ${ui("ملاحظات الآيات والعلامات المحفوظة على هذا الجهاز","Verse notes and bookmarks stored on this device","Notas y marcadores guardados en este dispositivo","Notes et marque-pages enregistrés sur cet appareil")}
                     </div>
 
                 </button>
@@ -2640,12 +3046,15 @@ function verseFeature(feature){
 
     }
 
+    const comparisonRequest = ++translationComparisonRequest;
 
     const featureTitles = {
         similar: "آيات مقارنة",
         language: "أصل اللغة",
         places: "الأماكن والأنهار",
-        commentary: "التفسير"
+        commentary: "التفسير",
+        notes: ui("ملاحظاتي وحفظ الآية","My notes and bookmarks","Mis notas y marcadores","Mes notes et marque-pages"),
+        translations: ui("مقارنة الترجمات","Compare translations","Comparar traducciones","Comparer les traductions")
     };
 
     const featureMessages = {
@@ -2667,7 +3076,12 @@ function verseFeature(feature){
     document.getElementById("featureTitle").textContent = featureTitles[feature];
     const content = document.getElementById("featureContent");
 
-    if(feature === "commentary"){
+    if(feature === "notes"){
+        document.querySelector("#verseModal .modal").classList.add("feature-open");
+        updateModalCloseButton(true);
+        renderVerseNotes();
+        return;
+    }else if(feature === "commentary"){
         document.getElementById("featureTitle").textContent = "";
         document.querySelector("#verseModal .modal").classList.add("feature-open");
         updateModalCloseButton(true);
@@ -2686,15 +3100,355 @@ function verseFeature(feature){
     }else if(feature === "language"){
         openOriginalLanguage();
         return;
+    }else if(feature === "translations"){
+        document.querySelector("#verseModal .modal").classList.add("feature-open");
+        updateModalCloseButton(true);
+        showTranslationComparison(currentVerse,comparisonRequest);
+        return;
     }else{
         content.textContent = featureMessages[feature];
     }
     document.querySelector("#verseModal .modal").classList.add("feature-open");
 }
 
+async function loadTranslationChapter(language, verse){
+    const key = [language,verse.book,verse.chapter].join(":");
+    if(translationChapterCache.has(key)){
+        const cached = translationChapterCache.get(key);
+        translationChapterCache.delete(key);
+        translationChapterCache.set(key,cached);
+        return cached;
+    }
+
+    const response = await fetch(BIBLE_TRANSLATION_URLS[language]);
+    if(!response.ok) throw new Error(`Translation request returned HTTP ${response.status}`);
+    const records = await response.json();
+    if(!Array.isArray(records)) throw new Error("Translation data must be an array");
+
+    const chapter = new Map();
+    for(const record of records){
+        if(record && record.book === verse.book && Number(record.chapter) === verse.chapter){
+            const number = Number(record.verse);
+            if(Number.isFinite(number) && typeof record.text === "string"){
+                chapter.set(number,record.text);
+            }
+        }
+    }
+    records.length = 0;
+    if(!chapter.size) throw new Error(`No translation verses found for ${verse.book} ${verse.chapter}`);
+
+    translationChapterCache.set(key,chapter);
+    if(translationChapterCache.size > TRANSLATION_CACHE_LIMIT){
+        translationChapterCache.delete(translationChapterCache.keys().next().value);
+    }
+    return chapter;
+}
+
+async function showTranslationComparison(verse,requestId){
+    const content = document.getElementById("featureContent");
+    const languages = {
+        ar:{label:ui("العربية","Arabic","Árabe","Arabe"),direction:"rtl"},
+        en:{label:ui("الإنجليزية","English","Inglés","Anglais"),direction:"ltr"},
+        es:{label:ui("الإسبانية","Spanish","Español","Espagnol"),direction:"ltr"},
+        fr:{label:ui("الفرنسية","French","Francés","Français"),direction:"ltr"}
+    };
+    const cards = [];
+    content.innerHTML = `<p class="language-loading">${ui("جارٍ تحميل الترجمات المتاحة...","Loading available translations...","Cargando las traducciones disponibles...","Chargement des traductions disponibles...")}</p>`;
+
+    for(const language of ["ar","en","es","fr"]){
+        if(requestId !== translationComparisonRequest) return;
+        const details = languages[language];
+        let text = "";
+        let failed = false;
+        try{
+            text = language === APP_LANGUAGE
+                ? verse.text
+                : (await loadTranslationChapter(language,verse)).get(verse.verse) || "";
+        }catch(error){
+            if(requestId !== translationComparisonRequest) return;
+            console.error(`Unable to load the ${language} Bible translation for comparison.`,error);
+            failed = true;
+        }
+        if(requestId !== translationComparisonRequest) return;
+        const message = failed
+            ? ui("تعذر تحميل هذه الترجمة.","This translation could not be loaded.","No se pudo cargar esta traducción.","Impossible de charger cette traduction.")
+            : ui("لا تتوفر آية مطابقة في هذه الترجمة.","No matching verse is available in this translation.","No hay un versículo coincidente disponible en esta traducción.","Aucun verset correspondant n’est disponible dans cette traduction.");
+        cards.push(`
+            <section class="translation-comparison-card">
+                <h3 class="translation-comparison-label" lang="${language}" dir="${details.direction}">${details.label}</h3>
+                <p class="translation-comparison-text${text ? "" : " translation-comparison-error"}" lang="${language}" dir="${details.direction}">${escapeHTML(text || message)}</p>
+            </section>
+        `);
+        content.innerHTML = cards.join("");
+    }
+}
+
+async function loadOriginalLanguageWords(verse){
+    const book = verse.book;
+    let data = originalLanguageWordCache.get(book);
+    if(data){
+        originalLanguageWordCache.delete(book);
+        originalLanguageWordCache.set(book,data);
+    }else{
+        const response = await fetch(`${ORIGINAL_LANGUAGE_WORDS_PATH}${encodeURIComponent(book)}.json`);
+        if(!response.ok) throw new Error(`Word annotation request returned HTTP ${response.status}`);
+        data = await response.json();
+        if(
+            data.schema_version !== 1 ||
+            data.book !== book ||
+            !data.verses ||
+            typeof data.verses !== "object" ||
+            Array.isArray(data.verses)
+        ){
+            throw new Error("Word annotation data has an invalid schema");
+        }
+        originalLanguageWordCache.set(book,data);
+        if(originalLanguageWordCache.size > ORIGINAL_LANGUAGE_WORD_CACHE_LIMIT){
+            originalLanguageWordCache.delete(originalLanguageWordCache.keys().next().value);
+        }
+    }
+
+    const words = data.verses[verseStorageKey(verse)];
+    if(words === undefined) return [];
+    if(!Array.isArray(words) || words.some(function(word){
+        return !Array.isArray(word) ||
+            word.length !== 3 ||
+            typeof word[0] !== "string" ||
+            typeof word[1] !== "string" ||
+            typeof word[2] !== "string";
+    })){
+        throw new Error("Word annotation entries have an invalid schema");
+    }
+    return words;
+}
+
+async function loadOriginalLanguageStudy(verse){
+    const book = verse.book;
+    let data = originalLanguageStudyCache.get(book);
+    if(data){
+        originalLanguageStudyCache.delete(book);
+        originalLanguageStudyCache.set(book,data);
+    }else{
+        const response = await fetch(`${ORIGINAL_LANGUAGE_STUDY_PATH}${encodeURIComponent(book)}.json`);
+        if(!response.ok) throw new Error(`Study annotation request returned HTTP ${response.status}`);
+        data = await response.json();
+        if(
+            data.schema_version !== 1 ||
+            data.book !== book ||
+            !data.verses ||
+            typeof data.verses !== "object" ||
+            Array.isArray(data.verses)
+        ){
+            throw new Error("Study annotation data has an invalid schema");
+        }
+        originalLanguageStudyCache.set(book,data);
+        if(originalLanguageStudyCache.size > ORIGINAL_LANGUAGE_STUDY_CACHE_LIMIT){
+            originalLanguageStudyCache.delete(originalLanguageStudyCache.keys().next().value);
+        }
+    }
+
+    const details = data.verses[verseStorageKey(verse)];
+    if(details === undefined) return [];
+    if(!Array.isArray(details) || details.some(function(detail){
+        return detail !== null &&
+            (!Array.isArray(detail) ||
+            detail.length !== 2 ||
+            typeof detail[0] !== "string" ||
+            typeof detail[1] !== "string");
+    })){
+        throw new Error("Study annotation entries have an invalid schema");
+    }
+    return details;
+}
+
+async function loadOriginalLanguageMorphology(){
+    if(originalLanguageMorphologyData) return originalLanguageMorphologyData;
+    const response = await fetch(`${ORIGINAL_LANGUAGE_STUDY_PATH}morphology-codes.json`);
+    if(!response.ok) throw new Error(`Morphology lookup request returned HTTP ${response.status}`);
+    const data = await response.json();
+    if(
+        data.schema_version !== 1 ||
+        !data.hebrew ||
+        !data.greek ||
+        typeof data.hebrew !== "object" ||
+        typeof data.greek !== "object"
+    ){
+        throw new Error("Morphology lookup data has an invalid schema");
+    }
+    originalLanguageMorphologyData = data;
+    return data;
+}
+
+function originalLanguageStrongBase(value){
+    const match = String(value || "").match(/^([HG])(\d+)/);
+    return match ? match[1] + match[2].padStart(4,"0") : "";
+}
+
+function originalLanguageStrongEntry(value){
+    return String(value || "").match(/^([HG]\d+[A-Z]?)/)?.[1] || "";
+}
+
+function originalLanguageLexiconFile(strong){
+    const match = String(strong || "").match(/^([HG])(\d+)/);
+    if(!match) return "";
+    const group = match[1] === "H" ? "hebrew" : "greek";
+    return `${group}-${Math.floor(Number(match[2]) / 1000)}.json`;
+}
+
+async function loadOriginalLanguageLexiconFiles(strongs){
+    const files = [...new Set(strongs.map(originalLanguageLexiconFile).filter(Boolean))];
+    await Promise.all(files.map(async function(file){
+        if(originalLanguageLexiconCache.has(file)){
+            const cached = originalLanguageLexiconCache.get(file);
+            originalLanguageLexiconCache.delete(file);
+            originalLanguageLexiconCache.set(file,cached);
+            return;
+        }
+        const response = await fetch(`${ORIGINAL_LANGUAGE_LEXICON_PATH}${encodeURIComponent(file)}`);
+        if(!response.ok) throw new Error(`Lexicon request returned HTTP ${response.status}`);
+        const data = await response.json();
+        if(
+            data.schema_version !== 1 ||
+            !data.entries ||
+            !data.by_strong ||
+            typeof data.entries !== "object" ||
+            typeof data.by_strong !== "object"
+        ){
+            throw new Error("Lexicon data has an invalid schema");
+        }
+        originalLanguageLexiconCache.set(file,data);
+        if(originalLanguageLexiconCache.size > ORIGINAL_LANGUAGE_LEXICON_CACHE_LIMIT){
+            originalLanguageLexiconCache.delete(originalLanguageLexiconCache.keys().next().value);
+        }
+    }));
+    return new Map(files.map(function(file){
+        return [file,originalLanguageLexiconCache.get(file)];
+    }));
+}
+
+function originalLanguageLexiconEntry(lexicons,strong){
+    const file = originalLanguageLexiconFile(strong);
+    const data = lexicons.get(file);
+    if(!data) return null;
+    const detailed = originalLanguageStrongEntry(strong);
+    if(detailed && data.entries[detailed]) return data.entries[detailed];
+    const base = originalLanguageStrongBase(strong);
+    const candidates = (data.by_strong[base] || [])
+        .map(function(key){ return data.entries[key]; })
+        .filter(Boolean);
+    if(candidates.length === 1) return candidates[0];
+    const distinct = new Map(candidates.map(function(entry){
+        return [`${entry.lemma}\u0000${entry.gloss}\u0000${entry.transliteration}`,entry];
+    }));
+    return distinct.size === 1 ? distinct.values().next().value : null;
+}
+
+function morphologyArabicValue(key,value){
+    const values = {
+        Function:{
+            Adjective:"صفة",Adverb:"حال",Article:"أداة تعريف",Conjunction:"حرف عطف",Conditional:"أداة شرط",
+            Interjection:"أداة تعجب",Noun:"اسم",Particle:"أداة",Preposition:"حرف جر",Pronoun:"ضمير",Verb:"فعل"
+        },
+        Form:{
+            Common:"مشترك",Imperative:"أمر",Imperfect:"صيغة غير تامة",Imperfective:"صيغة غير تامة",Infinitive:"مصدر",
+            "Definite article":"أداة تعريف",Participle:"اسم فاعل أو صفة فعلية",Perfect:"صيغة تامة",Perfective:"صيغة تامة"
+        },
+        Tense:{
+            Aorist:"أوريست (حدث يُعرض ككل)",Future:"مستقبل",Imperfect:"ماضٍ غير تام",Perfect:"تام",
+            "Past/present":"ماضٍ أو حاضر بحسب السياق",Present:"مضارع",Pluperfect:"ماضٍ تام"
+        },
+        Voice:{Active:"معلوم",Middle:"وسط",Passive:"مجهول",Deponent:"لازم/متوسط بحسب الفعل"},
+        Mood:{Indicative:"خبري",Imperative:"أمر",Subjunctive:"التزامي",Optative:"تمنٍّ"},
+        Person:{First:"المتكلم",Second:"المخاطب",Third:"الغائب"},
+        Case:{Accusative:"نصب",Dative:"جر أو مفعول غير مباشر",Genitive:"جر أو إضافة",Nominative:"رفع",Vocative:"نداء"},
+        Number:{Dual:"مثنى",Plural:"جمع",Singular:"مفرد"},
+        Gender:{Common:"مشترك",Either:"مذكر أو مؤنث",Feminine:"مؤنث",Masculine:"مذكر",Neuter:"محايد"},
+        State:{Absolute:"مطلق",Construct:"إضافة",Definite:"معرّف"},
+        Stem:{Aphel:"أفعل",Hiphil:"هيفعيل",Hophal:"هوفعل",Niphal:"نفعال",Piel:"بِعِل",Pual:"بُعَل",Qal:"قَل",Hithpael:"هتفعّل"}
+    };
+    return values[key]?.[value] || value;
+}
+
+function morphologyDescription(code,sourceLanguage,morphologyData){
+    if(!code || !morphologyData) return "";
+    const isArabic = !ENGLISH_MODE && !SPANISH_MODE && !FRENCH_MODE;
+    const definitions = sourceLanguage === "el" ? morphologyData.greek : morphologyData.hebrew;
+    const pieces = code.split("/").map(function(part){
+        const normalized = part.trim();
+        const definition = definitions[normalized] ||
+            (sourceLanguage === "he" ? definitions[`H${normalized}`] : "") ||
+            (sourceLanguage === "he" ? definitions[`A${normalized}`] : "");
+        if(!definition) return "";
+        if(!isArabic) return definition;
+        const fields = definition.match(/(?:^|;)\s*([^;=]+)=([^;]+)/g) || [];
+        return fields.map(function(field){
+            const separator = field.indexOf("=");
+            const key = field.slice(0,separator).replace(/^[;\s]+/,"").trim();
+            const value = field.slice(separator + 1)
+                .replace(/\s*\(hence.*$/i,"")
+                .replace(/[)\s]+$/g,"")
+                .trim();
+            const keyLabels = {
+                Action:"الدلالة",Case:"الإعراب",Form:"الصيغة",Function:"النوع",Gender:"الجنس",
+                Mood:"الأسلوب",Number:"العدد",Person:"الشخص",State:"الحالة",Stem:"البناء",
+                Tense:"الزمن/الجانب",Voice:"الصوت"
+            };
+            return `${keyLabels[key] || key}: ${morphologyArabicValue(key,value)}`;
+        }).join("، ");
+    }).filter(Boolean);
+    const simpleLabels = {
+        PREP:ui("حرف جر","Preposition","Preposición","Préposition"),
+        CONJ:ui("حرف عطف","Conjunction","Conjunción","Conjonction"),
+        INJ:ui("أداة تعجب","Interjection","Interjección","Interjection"),
+        PRT:ui("أداة","Particle","Partícula","Particule"),
+        T:ui("أداة تعريف","Article","Artículo","Article")
+    };
+    return pieces.length ? pieces.join(" · ") : (simpleLabels[code] || "");
+}
+
+function originalLanguageWordsMarkup(words,direction,studyDetails,lexicons,morphologyData,lexiconUnavailable){
+    const language = direction === "ltr" ? "el" : "he";
+    const isHebrew = direction !== "ltr";
+    const note = ui(
+        "تُعرض الصيغة المعجمية والنطق والمقابل المختصر والتصريف عند توافر بيانات موثقة. لا تعني هذه القائمة محاذاةً مع كلمات الترجمة، والجذر الاشتقاقي اليوناني غير مستنتج.",
+        "Verified lemma, transliteration, short gloss, and parsing are shown when available. These entries are not aligned to translated words; Greek etymological roots are not inferred.",
+        "Se muestran la forma léxica, transliteración, glosa breve y análisis cuando hay datos verificados. No se alinean con las palabras traducidas ni se infieren raíces etimológicas griegas.",
+        "La forme lexicale, la translittération, la glose brève et l’analyse sont affichées si les données sont vérifiées. Elles ne sont pas alignées sur la traduction et aucune racine grecque n’est supposée."
+    );
+    if(!words.length){
+        return `<section class="language-block"><h3 class="language-label">${ui("دراسة مفردات المصدر","Source Word Data","Datos léxicos de la fuente","Données lexicales de la source")}</h3><p class="language-meaning-note">${ui("لا توجد وسوم كلمات متاحة لهذه الآية في ملفات المصدر المحلية.","No word annotations are available for this verse in the local source files.","No hay anotaciones de palabras disponibles para este versículo en los archivos locales.","Aucune annotation de mot n’est disponible pour ce verset dans les fichiers locaux.")}</p></section>`;
+    }
+    const glosses = [];
+    const entries = words.map(function(word,index){
+        const detail = studyDetails[index];
+        const lexiconStrong = detail?.[0] || word[1];
+        const morphologyCode = detail?.[1] || word[2];
+        const lexicon = originalLanguageLexiconEntry(lexicons,lexiconStrong);
+        if(lexicon?.gloss) glosses.push(lexicon.gloss);
+        const strong = word[1]
+            ? `<span class="original-word-metadata">Strong: ${escapeHTML(word[1])}</span>`
+            : `<span class="original-word-metadata">${ui("لا يوجد رقم Strong","No Strong number","Sin número Strong","Pas de numéro Strong")}</span>`;
+        const lexiconMetadata = lexicon
+            ? `<span class="original-word-metadata">${ui(isHebrew ? "الجذر/الصيغة المعجمية" : "الصيغة المعجمية (lemma)","Lemma","Lema","Lemme")}: <span lang="${language}" dir="${direction}">${escapeHTML(lexicon.lemma)}</span></span><span class="original-word-metadata">${ui("النطق التقريبي","Transliteration","Transliteración","Translittération")}: ${escapeHTML(lexicon.transliteration)}</span><span class="original-word-metadata original-word-gloss">${ui("المقابل المعجمي المختصر","Short lexical gloss","Glosa léxica breve","Glose lexicale brève")}: ${escapeHTML(lexicon.gloss)}</span>`
+            : "";
+        const morphology = morphologyCode
+            ? `<span class="original-word-metadata">${ui("رمز الصرف","Morphology code","Código morfológico","Code morphologique")}: ${escapeHTML(morphologyCode)}</span><span class="original-word-metadata">${escapeHTML(morphologyDescription(morphologyCode,language,morphologyData))}</span>`
+            : "";
+        return `<article class="original-word-card"><span class="original-word-text" lang="${language}" dir="${direction}">${escapeHTML(word[0])}</span>${strong}${lexiconMetadata}${morphology}</article>`;
+    }).join("");
+    const glossBlock = glosses.length
+        ? `<section class="language-block"><h3 class="language-label">${ui("المقابلات المعجمية لكلمات الأصل","Source-word lexical glosses (English)","Glosas léxicas de las palabras originales (inglés)","Gloses lexicales des mots sources (anglais)")}</h3><p class="original-language-glosses" lang="en" dir="ltr">${escapeHTML(glosses.join(" · "))}</p><small class="language-meaning-note">${ui("هذه مقابلات معجمية مختصرة وليست ترجمة نحوية كاملة أو تفسيرًا للآية.","These are concise lexical glosses, not a complete grammatical translation or verse interpretation.","Son glosas léxicas concisas, no una traducción gramatical completa ni una interpretación del versículo.","Il s’agit de gloses lexicales concises, non d’une traduction grammaticale complète ni d’une interprétation du verset.")}</small></section>`
+        : "";
+    const unavailableNote = lexiconUnavailable
+        ? `<p class="language-meaning-note">${ui("تعذر تحميل بيانات المعجم المحلي؛ ما زالت وسوم النص والصرف ظاهرة.","The local lexicon could not be loaded; source words and morphology remain available.","No se pudo cargar el léxico local; las palabras originales y la morfología siguen disponibles.","Le lexique local n’a pas pu être chargé ; le texte source et la morphologie restent disponibles.")}</p>`
+        : "";
+    return `<section class="language-block"><h3 class="language-label">${ui("دراسة مفردات المصدر","Source Word Data","Datos léxicos de la fuente","Données lexicales de la source")}</h3><p class="language-meaning-note">${note}</p>${unavailableNote}<div class="original-word-list">${entries}</div></section>${glossBlock}`;
+}
+
 async function openOriginalLanguage(){
     const verse = currentVerse;
     if(!verse) return;
+    const requestId = ++originalLanguageRequest;
     document.getElementById("verseModal").classList.remove("open");
     closeVerseFeature();
     const modal = document.getElementById("originalLanguageModal");
@@ -2708,6 +3462,7 @@ async function openOriginalLanguage(){
             const response = await fetch(ORIGINAL_LANGUAGE_URL,{cache:"no-store"});
             if(!response.ok) throw new Error("original text unavailable");
             originalLanguageData = await response.json();
+            if(requestId !== originalLanguageRequest) return;
         }
         const key = [verse.book,verse.chapter,verse.verse].join(":");
         const original = originalLanguageData.verses[key];
@@ -2725,19 +3480,65 @@ async function openOriginalLanguage(){
                 : FRENCH_MODE
                     ? ({"العبرية":"hébreu","اليونانية":"grec"}[original.language] || original.language)
                     : original.language;
-        const arabicMeaning = verse.text.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "");
+        const arabicVerseText = verse.text.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "");
+        let wordAnalysisMarkup = "";
+        try{
+            const words = await loadOriginalLanguageWords(verse);
+            if(requestId !== originalLanguageRequest) return;
+            let studyDetails = [];
+            let morphologyData = null;
+            let lexicons = new Map();
+            let lexiconUnavailable = false;
+            try{
+                studyDetails = await loadOriginalLanguageStudy(verse);
+            }catch(error){
+                console.error("Unable to load original-language study annotations.",error);
+            }
+            if(requestId !== originalLanguageRequest) return;
+            try{
+                morphologyData = await loadOriginalLanguageMorphology();
+            }catch(error){
+                console.error("Unable to load original-language morphology definitions.",error);
+            }
+            if(requestId !== originalLanguageRequest) return;
+            try{
+                const strongs = words.map(function(word,index){
+                    return studyDetails[index]?.[0] || word[1];
+                });
+                lexicons = await loadOriginalLanguageLexiconFiles(strongs);
+            }catch(error){
+                console.error("Unable to load original-language lexicon entries.",error);
+                lexiconUnavailable = true;
+            }
+            if(requestId !== originalLanguageRequest) return;
+            wordAnalysisMarkup = originalLanguageWordsMarkup(
+                words,
+                original.direction,
+                studyDetails,
+                lexicons,
+                morphologyData,
+                lexiconUnavailable
+            );
+        }catch(error){
+            if(requestId !== originalLanguageRequest) return;
+            console.error("Unable to load original-language word annotations.",error);
+            wordAnalysisMarkup = `<section class="language-block"><h3 class="language-label">${ui("دراسة مفردات المصدر","Source Word Data","Datos léxicos de la fuente","Données lexicales de la source")}</h3><p class="language-meaning-note">${ui("تعذر تحميل بيانات الكلمات المحلية.","Local word annotations could not be loaded.","No se pudieron cargar las anotaciones locales de palabras.","Impossible de charger les annotations locales des mots.")}</p></section>`;
+        }
         content.innerHTML = `
             <section class="language-block"><h3 class="language-label">${ui("الآية بالعربية","Verse","Versículo","Verset")}</h3><p class="language-arabic">${escapeHTML(verse.text)}</p></section>
             <section class="language-block"><h3 class="language-label">${ui("أصل اللغة","Original Language","Idioma original","Langue originale")} (${escapeHTML(originalLanguage)})</h3><p class="language-original" dir="${original.direction}">${escapeHTML(original.text)}</p></section>
-            <section class="language-block"><h3 class="language-label">${ui("المعنى بالعربية","Meaning","Significado","Sens")}</h3><p class="language-meaning">${escapeHTML(arabicMeaning)}</p><small class="language-meaning-note">${ui("ترجمة معنى النص الأصلي بصياغة الآية العربية المعتمدة؛ وليست شرحًا معجميًا كلمة بكلمة.","A meaning-based rendering of the original text using the selected English Bible; it is not a word-by-word lexical analysis.","Traducción del sentido del texto original formulada según la Biblia española seleccionada; no es un análisis léxico palabra por palabra.","Restitution du sens du texte original selon le verset biblique sélectionné ; il ne s’agit pas d’une analyse lexicale mot à mot.")}</small></section>
-            <p class="language-source">${ui("المصدر","Source","Fuente","Source")}: ${source}${ui("، عبر",", via",", a través de",", via")} eBible.org.</p>`;
+            ${wordAnalysisMarkup}
+            <section class="language-block"><h3 class="language-label">${ui("النص العربي المترجم","Arabic translation","Traducción árabe","Traduction arabe")}</h3><p class="language-meaning">${escapeHTML(arabicVerseText)}</p><small class="language-meaning-note">${ui("النص أعلاه ترجمة عربية للآية؛ أما المقابلات المعجمية فهي glosses مختصرة وليست ترجمة نحوية أو تفسيرًا مستقلًا.","The text above is an Arabic translation. Lexical glosses are concise word-level aids, not a full grammatical translation or an independent interpretation.","El texto anterior es una traducción árabe. Las glosas léxicas son ayudas breves, no una traducción gramatical completa ni una interpretación independiente.","Le texte ci-dessus est une traduction arabe. Les gloses lexicales sont des aides brèves, pas une traduction grammaticale complète ni une interprétation indépendante.")}</small></section>
+            <p class="language-source">${ui("النص الأصلي","Original text","Texto original","Texte original")}: ${source}${ui("، عبر",", via",", a través de",", via")} eBible.org. ${ui("بيانات المعجم والتصريف","Lexicon and morphology data","Datos léxicos y morfológicos","Données lexicales et morphologiques")}: <a href="https://github.com/STEPBible/STEPBible-Data" target="_blank" rel="noopener noreferrer">STEP Bible / Tyndale House Cambridge (CC BY 4.0)</a>.</p>`;
         if(typeof removeProjectBlankLines === "function") removeProjectBlankLines(content);
     }catch(error){
+        if(requestId !== originalLanguageRequest) return;
         content.textContent = ui("تعذر تحميل النص الأصلي المحلي.","Failed to load the local original-language text.","No se pudo cargar el texto local en el idioma original.","Impossible de charger le texte local dans la langue originale.");
     }
 }
 
 function closeOriginalLanguage(){
+    originalLanguageRequest += 1;
     document.getElementById("originalLanguageModal").classList.remove("open");
     document.body.style.overflow = "";
     currentVerse = null;
@@ -2919,6 +3720,7 @@ async function selectCommentary(commentatorId){
 }
 
 function closeVerseFeature(){
+    translationComparisonRequest += 1;
     const modal = document.querySelector("#verseModal .modal");
     if(modal) modal.classList.remove("feature-open");
     document.getElementById("featureContent").classList.remove("cross-reference-content");
@@ -3400,7 +4202,7 @@ async function loadBible(){
                 verseLookup.has([deepLinkBook,deepLinkChapter,deepLinkVerse].join(":"))
             ){
                 openVerse(deepLinkBook,deepLinkChapter,deepLinkVerse);
-                if(["similar","language","places","commentary"].includes(deepLinkFeature)){
+                if(["similar","language","places","commentary","translations","notes"].includes(deepLinkFeature)){
                     verseFeature(deepLinkFeature);
                 }
             }

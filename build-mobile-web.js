@@ -6,6 +6,11 @@ const esbuild = require('esbuild');
 const root = __dirname;
 const output = path.join(root, 'dist');
 
+execFileSync(process.execPath, [path.join(root, 'build-research-index.js')], {
+  cwd: root,
+  stdio: 'inherit'
+});
+
 execFileSync(process.execPath, [path.join(root, 'build-offline-assets.js')], {
   cwd: root,
   stdio: 'inherit'

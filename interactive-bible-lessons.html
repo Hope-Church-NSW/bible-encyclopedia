@@ -610,6 +610,7 @@ a{color:inherit}
                 <div class="slide-dots" id="slideDots" aria-label="اختيار لوحة القصة"></div>
                 <button class="slide-button" id="nextFrame" type="button">التالي</button>
             </div>
+            <p class="offline-status" id="learningProgressStatus" role="status" aria-live="polite"></p>
         </article>
 
         <aside class="resource-column" aria-label="مواد إضافية">
@@ -727,6 +728,7 @@ a{color:inherit}
 
 <script src="assets/bible-reading-plan.js"></script>
 <script src="assets/open-bible-story-localization.js"></script>
+<script src="assets/learning-progress.js"></script>
 <script src="assets/page-language-picker.js"></script>
 <script>
 (() => {
@@ -774,7 +776,20 @@ a{color:inherit}
     const slideDots = document.getElementById("slideDots");
     const storyFrames = document.getElementById("storyFrames");
     const storyCards = [];
-    let activeFrame = 0;
+    let learningProgress = globalThis.HOPE_BIBLE_LEARNING_PROGRESS.get(1, frames.length);
+    let activeFrame = learningProgress.frame;
+
+    function saveLearningProgress() {
+        learningProgress.frame = activeFrame;
+        learningProgress.started = true;
+        learningProgress.completed =
+            activeFrame === frames.length - 1 &&
+            Object.keys(learningProgress.knowledgeAnswers).length === 3 &&
+            Object.keys(learningProgress.applicationAnswers).length === 3;
+        if (globalThis.HOPE_BIBLE_LEARNING_PROGRESS.save(1, frames.length, learningProgress)) {
+            globalThis.HOPE_BIBLE_LEARNING_PROGRESS.showCompletion(learningProgress.completed);
+        }
+    }
 
     function renderFrame(index) {
         activeFrame = index;
@@ -794,6 +809,7 @@ a{color:inherit}
             if (dotIndex === index) dot.setAttribute("aria-current", "step");
             else dot.removeAttribute("aria-current");
         });
+        saveLearningProgress();
     }
 
     frames.forEach((frame, index) => {
@@ -842,11 +858,37 @@ a{color:inherit}
 
     previousButton.addEventListener("click", () => renderFrame(Math.max(0, activeFrame - 1)));
     nextButton.addEventListener("click", () => renderFrame(Math.min(frames.length - 1, activeFrame + 1)));
-    renderFrame(0);
+    renderFrame(activeFrame);
 
-    function configureQuiz(quiz, answers, scoreId) {
+    function configureQuiz(quiz, answers, scoreId, answerKey) {
         const answered = new Map();
         const scoreElement = document.getElementById(scoreId);
+
+        function selectAnswer(card, button, question, answer, persist) {
+            if (answered.has(question)) return;
+            const feedback = card.querySelector(".answer-feedback");
+            answered.set(question, answer);
+            const isCorrect = answer === answers[question];
+            button.classList.add(isCorrect ? "is-correct" : "is-wrong");
+            button.setAttribute("aria-pressed", "true");
+            card.querySelectorAll(".answer-button").forEach((choice) => {
+                choice.disabled = true;
+                if (Number(choice.dataset.answer) === answers[question] && !isCorrect) {
+                    choice.classList.add("is-correct");
+                }
+            });
+            feedback.className = `answer-feedback ${isCorrect ? "correct" : "wrong"}`;
+            feedback.textContent = isCorrect
+                ? text.correct
+                : localization.format(text.incorrect, {
+                    answer: card.querySelector(`[data-answer="${answers[question]}"]`).textContent
+                });
+            updateScore();
+            if (persist) {
+                learningProgress[answerKey] = Object.fromEntries(answered);
+                saveLearningProgress();
+            }
+        }
 
         function updateScore() {
             const score = Array.from(answered.entries()).filter(([question, answer]) => answers[question] === answer).length;
@@ -859,35 +901,23 @@ a{color:inherit}
 
         quiz.querySelectorAll(".question-card").forEach((card) => {
             const question = Number(card.dataset.question);
-            const feedback = card.querySelector(".answer-feedback");
+            const savedAnswer = learningProgress[answerKey][question];
+            if (Number.isInteger(savedAnswer)) {
+                const savedButton = card.querySelector(`[data-answer="${savedAnswer}"]`);
+                if (savedButton) selectAnswer(card, savedButton, question, savedAnswer, false);
+            }
             card.querySelectorAll(".answer-button").forEach((button) => {
                 button.addEventListener("click", () => {
-                    if (answered.has(question)) return;
                     const answer = Number(button.dataset.answer);
-                    answered.set(question, answer);
-                    const isCorrect = answer === answers[question];
-                    button.classList.add(isCorrect ? "is-correct" : "is-wrong");
-                    button.setAttribute("aria-pressed", "true");
-                    card.querySelectorAll(".answer-button").forEach((choice) => {
-                        choice.disabled = true;
-                        if (Number(choice.dataset.answer) === answers[question] && !isCorrect) {
-                            choice.classList.add("is-correct");
-                        }
-                    });
-                    feedback.className = `answer-feedback ${isCorrect ? "correct" : "wrong"}`;
-                    feedback.textContent = isCorrect
-                        ? text.correct
-                        : localization.format(text.incorrect, {
-                            answer: card.querySelector(`[data-answer="${answers[question]}"]`).textContent
-                        });
-                    updateScore();
+                    selectAnswer(card, button, question, answer, true);
                 });
             });
         });
     }
 
-    configureQuiz(document.getElementById("knowledgeQuiz"), [0, 1, 2], "quizScore");
-    configureQuiz(document.getElementById("applicationQuiz"), [1, 0, 2], "applicationScore");
+    configureQuiz(document.getElementById("knowledgeQuiz"), [0, 1, 2], "quizScore", "knowledgeAnswers");
+    configureQuiz(document.getElementById("applicationQuiz"), [1, 0, 2], "applicationScore", "applicationAnswers");
+    saveLearningProgress();
 
     const downloadButton = document.getElementById("downloadLesson");
     const offlineStatus = document.getElementById("offlineStatus");

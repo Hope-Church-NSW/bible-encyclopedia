@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#071c31">
+    <title>مساحة البحث الكتابي | موسوعة الكتاب المقدس</title>
+    <link rel="stylesheet" href="assets/project-header-runtime.css?v=20261105-1">
+    <link rel="stylesheet" href="assets/interactive-biblical-map.css">
+    <link rel="stylesheet" href="assets/research-workspace.css">
+    <script data-project-language-bootstrap>
+        try {
+            const language = ['ar', 'en', 'es', 'fr'].includes(localStorage.getItem('bibleAppLanguage'))
+                ? localStorage.getItem('bibleAppLanguage')
+                : 'ar';
+            document.documentElement.lang = language;
+            document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+        } catch (_) {}
+    </script>
+    <script defer src="assets/bible-reading-plan.js"></script>
+    <script defer src="assets/open-bible-story-localization.js"></script>
+    <script defer src="assets/project-header-runtime.js?v=20261105-1"></script>
+    <script defer src="assets/interactive-biblical-map.js"></script>
+    <script defer src="assets/research-workspace.js"></script>
+</head>
+<body>
+    <header class="research-topbar">
+    </header>
+
+    <main class="research-main">
+        <section class="research-intro">
+            <div class="intro-icon" aria-hidden="true">⌕</div>
+            <h1 data-i18n="title"></h1>
+            <p data-i18n="intro"></p>
+        </section>
+
+        <nav class="research-tabs" aria-label="Research tools">
+            <button type="button" class="active" data-tab="search" data-i18n="tabSearch"></button>
+            <button type="button" data-tab="graph" data-i18n="tabGraph"></button>
+            <button type="button" data-tab="atlas" data-i18n="tabAtlas"></button>
+            <button type="button" data-tab="timeline" data-i18n="tabTimeline"></button>
+            <button type="button" data-tab="assistant" data-i18n="tabAssistant"></button>
+        </nav>
+
+        <section class="research-panel active" data-panel="search">
+            <h2 data-i18n="searchHeading"></h2>
+            <p class="panel-description" data-i18n="searchDescription"></p>
+            <form id="globalSearchForm" class="search-form">
+                <label for="globalSearchInput" data-i18n="searchLabel"></label>
+                <div class="search-row">
+                    <input id="globalSearchInput" type="search" minlength="2" autocomplete="off">
+                    <button class="primary-button" type="submit" data-i18n="searchButton"></button>
+                </div>
+            </form>
+            <p id="searchStatus" class="status-message" role="status" aria-live="polite"></p>
+            <div id="searchResults" class="result-list"></div>
+        </section>
+
+        <section class="research-panel" data-panel="graph" hidden>
+            <h2 data-i18n="graphHeading"></h2>
+            <p class="panel-description" data-i18n="graphDescription"></p>
+            <form id="graphForm" class="search-form">
+                <label for="graphInput" data-i18n="graphLabel"></label>
+                <div class="search-row">
+                    <input id="graphInput" type="search" minlength="2" autocomplete="off">
+                    <button class="primary-button" type="submit" data-i18n="graphButton"></button>
+                </div>
+            </form>
+            <p id="graphStatus" class="status-message" role="status" aria-live="polite"></p>
+            <div id="graphOutput" class="graph-output"></div>
+        </section>
+
+        <section class="research-panel" data-panel="atlas" hidden>
+            <h2 data-i18n="atlasHeading"></h2>
+            <p class="panel-description" data-i18n="atlasDescription"></p>
+            <div class="atlas-controls">
+                <label class="search-form" for="atlasInput">
+                    <span data-i18n="atlasLabel"></span>
+                    <input id="atlasInput" type="search" autocomplete="off">
+                </label>
+                <label class="search-form" for="atlasRegion">
+                    <span data-i18n="mapRegion"></span>
+                    <select id="atlasRegion">
+                        <option value="levant" data-i18n="levant"></option>
+                        <option value="mesopotamia" data-i18n="mesopotamia"></option>
+                        <option value="egypt" data-i18n="egypt"></option>
+                        <option value="eden" data-i18n="eden"></option>
+                    </select>
+                </label>
+            </div>
+            <p id="atlasStatus" class="status-message" role="status" aria-live="polite"></p>
+            <div id="atlasMap" class="atlas-map"></div>
+            <div id="atlasResults" class="result-list atlas-results"></div>
+        </section>
+
+        <section class="research-panel" data-panel="timeline" hidden>
+            <h2 data-i18n="timelineHeading"></h2>
+            <p class="panel-description" data-i18n="timelineDescription"></p>
+            <p id="timelineStatus" class="status-message" role="status" aria-live="polite"></p>
+            <ol id="timelineList" class="timeline-list"></ol>
+            <p class="source-credit" data-i18n="timelineCredit"></p>
+        </section>
+
+        <section class="research-panel" data-panel="assistant" hidden>
+            <h2 data-i18n="assistantHeading"></h2>
+            <p class="panel-description" data-i18n="assistantDescription"></p>
+            <form id="assistantForm" class="search-form">
+                <label for="assistantInput" data-i18n="assistantLabel"></label>
+                <div class="search-row">
+                    <input id="assistantInput" type="search" minlength="2" autocomplete="off">
+                    <button class="primary-button" type="submit" data-i18n="assistantButton"></button>
+                </div>
+            </form>
+            <p class="evidence-notice" data-i18n="assistantNotice"></p>
+            <p id="assistantStatus" class="status-message" role="status" aria-live="polite"></p>
+            <div id="assistantResults" class="result-list"></div>
+            <form class="external-search" action="https://www.sirajalkalima.com/search" method="get" target="_blank" rel="noopener noreferrer">
+                <label for="externalQuestion" data-i18n="externalLabel"></label>
+                <div class="search-row">
+                    <input id="externalQuestion" name="q" type="search" minlength="2" required>
+                    <input name="type" type="hidden" value="pages">
+                    <button class="secondary-button" type="submit" data-i18n="externalButton"></button>
+                </div>
+                <p data-i18n="externalNotice"></p>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

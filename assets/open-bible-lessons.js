@@ -48,13 +48,38 @@
     return card;
   }
 
-  function configureQuiz(container, questions, correctAnswers, scoreId) {
+  function configureQuiz(container, questions, correctAnswers, scoreId, answerKey, getProgress, saveProgress) {
     const answered = new Map();
     const score = byId(scoreId);
     const questionContainer = container.querySelector('.questions');
     questionContainer.replaceChildren(...questions.map((question, index) =>
       createQuestionCard(question, index, correctAnswers[index])
     ));
+
+    function selectAnswer(card, button, questionIndex, answer, persist) {
+      if (answered.has(questionIndex)) return;
+      const feedback = card.querySelector('.answer-feedback');
+      const expected = correctAnswers[questionIndex].answer;
+      const isCorrect = answer === expected;
+      answered.set(questionIndex, answer);
+      button.classList.add(isCorrect ? 'is-correct' : 'is-wrong');
+      button.setAttribute('aria-pressed', 'true');
+      card.querySelectorAll('.answer-button').forEach((choice) => {
+        choice.disabled = true;
+        if (Number(choice.dataset.answer) === expected && !isCorrect) {
+          choice.classList.add('is-correct');
+        }
+      });
+      feedback.className = `answer-feedback ${isCorrect ? 'correct' : 'wrong'}`;
+      feedback.textContent = isCorrect
+        ? ui.correct
+        : localization.format(ui.incorrect, { answer: correctAnswers[questionIndex].options[expected] });
+      updateScore();
+      if (persist) {
+        getProgress()[answerKey] = Object.fromEntries(answered);
+        saveProgress();
+      }
+    }
 
     function updateScore() {
       const correct = Array.from(answered.entries())
@@ -68,27 +93,15 @@
 
     questionContainer.querySelectorAll('.question-card').forEach((card) => {
       const questionIndex = Number(card.dataset.question);
-      const feedback = card.querySelector('.answer-feedback');
+      const savedAnswer = getProgress()[answerKey][questionIndex];
+      if (Number.isInteger(savedAnswer)) {
+        const savedButton = card.querySelector(`[data-answer="${savedAnswer}"]`);
+        if (savedButton) selectAnswer(card, savedButton, questionIndex, savedAnswer, false);
+      }
       card.querySelectorAll('.answer-button').forEach((button) => {
         button.addEventListener('click', () => {
-          if (answered.has(questionIndex)) return;
           const answer = Number(button.dataset.answer);
-          const expected = correctAnswers[questionIndex].answer;
-          const isCorrect = answer === expected;
-          answered.set(questionIndex, answer);
-          button.classList.add(isCorrect ? 'is-correct' : 'is-wrong');
-          button.setAttribute('aria-pressed', 'true');
-          card.querySelectorAll('.answer-button').forEach((choice) => {
-            choice.disabled = true;
-            if (Number(choice.dataset.answer) === expected && !isCorrect) {
-              choice.classList.add('is-correct');
-            }
-          });
-          feedback.className = `answer-feedback ${isCorrect ? 'correct' : 'wrong'}`;
-          feedback.textContent = isCorrect
-            ? ui.correct
-            : localization.format(ui.incorrect, { answer: correctAnswers[questionIndex].options[expected] });
-          updateScore();
+          selectAnswer(card, button, questionIndex, answer, true);
         });
       });
     });
@@ -279,7 +292,21 @@
     const previousButton = byId('previousFrame');
     const nextButton = byId('nextFrame');
     const cards = [];
-    let activeFrame = 0;
+    let learningProgress = globalThis.HOPE_BIBLE_LEARNING_PROGRESS.get(story.id, frames.length);
+    let activeFrame = learningProgress.frame;
+
+    function saveLearningProgress() {
+      learningProgress.frame = activeFrame;
+      learningProgress.started = true;
+      learningProgress.completed =
+        activeFrame === frames.length - 1 &&
+        Object.keys(learningProgress.knowledgeAnswers).length === 3 &&
+        Object.keys(learningProgress.applicationAnswers).length === 3;
+      if (globalThis.HOPE_BIBLE_LEARNING_PROGRESS.save(story.id, frames.length, learningProgress)) {
+        globalThis.HOPE_BIBLE_LEARNING_PROGRESS.showCompletion(learningProgress.completed);
+      }
+    }
+
     storyFrames.replaceChildren();
     slideDots.replaceChildren();
     progressTrack.setAttribute('aria-valuemax', String(frames.length));
@@ -302,6 +329,7 @@
         if (dotIndex === index) dot.setAttribute('aria-current', 'step');
         else dot.removeAttribute('aria-current');
       });
+      saveLearningProgress();
     }
 
     frames.forEach((frame, index) => {
@@ -361,12 +389,13 @@
     });
     previousButton.addEventListener('click', () => renderFrame(Math.max(0, activeFrame - 1)));
     nextButton.addEventListener('click', () => renderFrame(Math.min(frames.length - 1, activeFrame + 1)));
-    renderFrame(0);
+    renderFrame(activeFrame);
 
     const knowledge = makeKnowledgeQuestions(story, stories);
-    configureQuiz(byId('knowledgeQuiz'), knowledge.questions, knowledge.answers, 'quizScore');
+    configureQuiz(byId('knowledgeQuiz'), knowledge.questions, knowledge.answers, 'quizScore', 'knowledgeAnswers', () => learningProgress, saveLearningProgress);
     const application = makeApplicationQuestions(storyTitle);
-    configureQuiz(byId('applicationQuiz'), application.questions, application.answers, 'applicationScore');
+    configureQuiz(byId('applicationQuiz'), application.questions, application.answers, 'applicationScore', 'applicationAnswers', () => learningProgress, saveLearningProgress);
+    saveLearningProgress();
     createAttribution(story);
   }
 
