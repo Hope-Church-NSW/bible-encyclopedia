@@ -98,16 +98,24 @@ header{
 }
 
 .back-link{
+    display:inline-flex;
+    align-items:center;
     min-height:44px;
     padding:9px 14px;
     color:var(--gold-light);
     font-weight:900;
 }
 
+.header-links{
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
+
 main{
     width:min(1160px,94%);
     margin:auto;
-    padding:32px 0 56px;
+    padding:48px 0 56px;
 }
 
 .hero{
@@ -244,10 +252,12 @@ h1{
 }
 
 @media(max-width:480px){
-    .topbar{min-height:74px}
+    .topbar{min-height:74px;flex-wrap:wrap;padding:10px 0}
+    .brand{order:1}
+    .header-links{order:2;width:100%;justify-content:center}
     .brand img{width:48px;height:48px}
     .brand-subtitle{font-size:11px}
-    .back-link{padding:8px 10px;font-size:13px}
+    .back-link{min-height:38px;padding:6px 10px;font-size:12px}
     .catalog-tools{align-items:stretch;flex-direction:column}
     .story-count{text-align:center}
 }
@@ -256,7 +266,10 @@ h1{
 <body>
 <header>
     <div class="topbar">
-        <a class="back-link" href="studies.html">⌂ الدراسات الكتابية</a>
+        <nav class="header-links" aria-label="التنقل">
+            <a class="back-link" href="studies.html">📚 الدراسات الكتابية</a>
+            <a class="back-link home-link" href="index.html?home=1">⌂ الرئيسية</a>
+        </nav>
         <div class="brand">
             <div class="brand-copy">
                 <div class="brand-title">موسوعة الكتاب المقدس</div>

@@ -6,7 +6,7 @@
 
   const ui = {
     ar: {
-      home: '⌂ الرئيسية', backStudies: '⌂ الدراسات الكتابية', brand: 'موسوعة الكتاب المقدس',
+      home: '⌂ الرئيسية', backStudies: '📚 الدراسات الكتابية', brand: 'موسوعة الكتاب المقدس',
       church: 'كنيسة رجاء الأمم سيدني', logoAlt: 'شعار كنيسة رجاء الأمم سيدني',
       catalogEyebrow: 'دراسة تطبيقية · ٥٠ قصة', catalogTitle: 'قصص الكتاب المقدس المصوّرة',
       catalogDescription: 'اختر قصة لقراءة لوحاتها المصوّرة، ثم اختبر معلوماتك وجرّب تطبيق الدرس. يمكن حفظ مواد كل قصة للعمل دون اتصال؛ أما الفيديو فيحتاج إلى الإنترنت.',
@@ -89,7 +89,7 @@
       creationAttribution: 'هذا ملخّص عربي مبسّط ومعدّل للقصة ١ (تكوين ١–٢)، مع أسئلة أُعدّت لهذا الدرس، والنص المشتق متاح بموجب CC BY-SA 4.0.'
     },
     en: {
-      home: '⌂ Home', backStudies: '⌂ Bible Studies', brand: 'Bible Encyclopedia',
+      home: '⌂ Home', backStudies: '📚 Bible Studies', brand: 'Bible Encyclopedia',
       church: 'Hope of the Nations Church Sydney', logoAlt: 'Hope of the Nations Church logo',
       catalogEyebrow: 'Applied Study · 50 Stories', catalogTitle: 'Illustrated Bible Stories',
       catalogDescription: 'Choose a story to explore its illustrated scenes, then test your knowledge and put the lesson into practice. Story materials can be saved for offline use; videos require an internet connection.',
@@ -172,7 +172,7 @@
       creationAttribution: 'This is an adapted, simplified summary of story 1 (Genesis 1–2), with questions prepared for this lesson. The adapted text is available under CC BY-SA 4.0.'
     },
     es: {
-      home: '⌂ Inicio', backStudies: '⌂ Estudios bíblicos', brand: 'Enciclopedia Bíblica',
+      home: '⌂ Inicio', backStudies: '📚 Estudios bíblicos', brand: 'Enciclopedia Bíblica',
       church: 'Iglesia Esperanza de las Naciones de Sídney', logoAlt: 'Logotipo de la Iglesia Esperanza de las Naciones',
       catalogEyebrow: 'Estudio práctico · 50 historias', catalogTitle: 'Historias bíblicas ilustradas',
       catalogDescription: 'Elige una historia para explorar sus escenas ilustradas; después, comprueba lo que sabes y pon en práctica la enseñanza. Puedes guardar los materiales para usarlos sin conexión; los videos requieren internet.',
@@ -255,7 +255,7 @@
       creationAttribution: 'Resumen sencillo y adaptado de la historia 1 (Génesis 1–2), con preguntas preparadas para esta lección. El texto adaptado está disponible bajo CC BY-SA 4.0.'
     },
     fr: {
-      home: '⌂ Accueil', backStudies: '⌂ Études bibliques', brand: 'Encyclopédie biblique',
+      home: '⌂ Accueil', backStudies: '📚 Études bibliques', brand: 'Encyclopédie biblique',
       church: 'Église Espoir des Nations de Sydney', logoAlt: 'Logo de l’Église Espoir des Nations',
       catalogEyebrow: 'Étude pratique · 50 récits', catalogTitle: 'Récits bibliques illustrés',
       catalogDescription: 'Choisissez un récit pour découvrir ses scènes illustrées, puis testez vos connaissances et mettez son enseignement en pratique. Les ressources peuvent être enregistrées pour une utilisation hors ligne ; les vidéos nécessitent une connexion Internet.',
@@ -527,6 +527,8 @@
     const homeLabel = homeButton?.querySelector('span:nth-child(2)');
     if (homeLabel) homeLabel.textContent = text.home.replace(/^⌂\s*/, '');
     updateAttributes('.home-btn', { title: text.home, 'aria-label': text.home });
+    updateText('.studies-btn', text.backStudies);
+    updateAttributes('.studies-btn', { title: text.backStudies, 'aria-label': text.backStudies });
     updateText('.brand-name', text.brand);
     updateText('.brand-subtitle', text.church);
     updateAttributes('.brand-logo', { alt: text.logoAlt });
@@ -601,6 +603,8 @@
     const text = ui[language];
     document.title = `${text.catalogTitle} | ${text.storyLesson}`;
     updateText('.back-link', text.backStudies);
+    updateText('.home-link', text.home);
+    updateAttributes('.home-link', { title: text.home, 'aria-label': text.home });
     updateText('.brand-title', text.brand);
     updateText('.brand-subtitle', text.church);
     updateAttributes('.brand img', { alt: text.logoAlt });

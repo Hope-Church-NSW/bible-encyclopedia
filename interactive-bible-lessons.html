@@ -72,6 +72,12 @@ a{color:inherit}
     gap:20px;
 }
 
+.header-actions{
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
+
 .home-btn,.gold-button,.outline-button,.answer-button,.slide-button{
     min-height:44px;
     border:1px solid var(--line);
@@ -532,13 +538,15 @@ a{color:inherit}
 }
 
 @media(max-width:650px){
-    .topbar{min-height:78px;padding:8px 12px}
+    .topbar{min-height:78px;padding:8px 12px;flex-wrap:wrap}
+    .brand{order:1}
+    .header-actions{order:2;width:100%;justify-content:center}
     .brand{gap:7px}
     .brand-logo{width:52px;height:52px}
     .brand-name{font-size:14px}
     .brand-subtitle{display:none}
-    .home-btn{min-width:125px;height:47px;padding:0 10px;font-size:13px}
-    .page{width:min(100% - 22px,560px);padding:19px 0 38px}
+    .home-btn{min-width:110px;height:42px;padding:0 10px;font-size:12px}
+    .page{width:min(100% - 22px,560px);padding:27px 0 38px}
     .hero{grid-template-columns:1fr;min-height:auto;padding:21px}
     .hero-art{width:min(100%,420px)}
     .hero-copy{font-size:15px}
@@ -556,9 +564,14 @@ a{color:inherit}
 <body>
 <header class="top-frame">
     <div class="topbar">
-        <a class="home-btn" href="index.html" title="العودة إلى الرئيسية" aria-label="العودة إلى الرئيسية">
-            <span aria-hidden="true">⌂</span><span>الرئيسية</span>
-        </a>
+        <nav class="header-actions" aria-label="التنقل">
+            <a class="home-btn" href="index.html?home=1" title="العودة إلى الرئيسية" aria-label="العودة إلى الرئيسية">
+                <span aria-hidden="true">⌂</span><span>الرئيسية</span>
+            </a>
+            <a class="home-btn studies-btn" href="studies.html" title="الدراسات الكتابية" aria-label="الدراسات الكتابية">
+                <span aria-hidden="true">📚</span><span>الدراسات</span>
+            </a>
+        </nav>
     <div class="brand">
         <div class="brand-text">
             <div class="brand-name">موسوعة الكتاب المقدس</div>

@@ -30,6 +30,7 @@
             settingsButton: 'الإعدادات',
             openSettings: 'فتح الإعدادات',
             home: 'الرئيسية',
+            studies: 'الدراسات',
             biblicalBooks: '📖 الأسفار الكتابية',
             brandName: 'موسوعة الكتاب المقدس',
             brandChurch: 'كنيسة رجاء الأمم سيدني',
@@ -56,6 +57,7 @@
             settingsButton: 'Settings',
             openSettings: 'Open settings',
             home: 'Home',
+            studies: 'Studies',
             biblicalBooks: '📖 Biblical Books',
             brandName: 'Bible Encyclopedia',
             brandChurch: 'Hope of Nations Church Sydney',
@@ -82,6 +84,7 @@
             settingsButton: 'Configuración',
             openSettings: 'Abrir configuración',
             home: 'Inicio',
+            studies: 'Estudios',
             biblicalBooks: '📖 Libros bíblicos',
             brandName: 'Enciclopedia de la Biblia',
             brandChurch: 'Iglesia Esperanza de las Naciones de Sídney',
@@ -108,6 +111,7 @@
             settingsButton: 'Paramètres',
             openSettings: 'Ouvrir les paramètres',
             home: 'Accueil',
+            studies: 'Études',
             biblicalBooks: '📖 Livres bibliques',
             brandName: 'Encyclopédie biblique',
             brandChurch: 'Église Espoir des Nations de Sydney',
@@ -689,10 +693,29 @@
         event.preventDefault();
         location.assign(new URL('index.html?home=1', location.href).href);
     });
+    const homeIcon = document.createElement('span');
+    homeIcon.setAttribute('aria-hidden', 'true');
+    homeIcon.textContent = '⌂';
     const backText = document.createElement('span');
     backText.textContent = returnText;
-    back.appendChild(backText);
-    if (!isHomePage) actions.appendChild(back);
+    back.append(homeIcon, backText);
+    if (!isHomePage) {
+        actions.appendChild(back);
+        if (!location.pathname.endsWith('studies.html')) {
+            const studies = document.createElement('a');
+            studies.className = 'project-return project-studies-return';
+            studies.href = 'studies.html';
+            studies.title = runtimeUi.studies;
+            studies.setAttribute('aria-label', runtimeUi.studies);
+            const studiesIcon = document.createElement('span');
+            studiesIcon.setAttribute('aria-hidden', 'true');
+            studiesIcon.textContent = '📚';
+            const studiesText = document.createElement('span');
+            studiesText.textContent = runtimeUi.studies;
+            studies.append(studiesIcon, studiesText);
+            actions.appendChild(studies);
+        }
+    }
     if (isBiblePage) {
         document.body.classList.add('project-bible-page');
         const bibleHome = document.createElement('button');

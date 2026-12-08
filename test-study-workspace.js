@@ -185,6 +185,16 @@ async function main() {
     const lessonErrors = [];
     lessonPage.on('pageerror', (error) => lessonErrors.push(error.message));
     await lessonPage.goto(`${baseUrl}/interactive-bible-lessons.html`);
+    assert.equal(await lessonPage.locator('.home-btn[href*="index.html"]').count(), 1);
+    assert.equal(await lessonPage.locator('.studies-btn[href="studies.html"]').count(), 1);
+    await lessonPage.setViewportSize({ width: 390, height: 844 });
+    const lessonHeader = await lessonPage.locator('header').boundingBox();
+    const lessonContent = await lessonPage.locator('.page .hero').boundingBox();
+    assert.ok(
+      lessonHeader && lessonContent && lessonContent.y >= lessonHeader.y + lessonHeader.height,
+      `Lesson content should begin below its navigation: ${JSON.stringify({ lessonHeader, lessonContent })}`
+    );
+    await lessonPage.setViewportSize({ width: 1280, height: 720 });
     await lessonPage.locator('#nextFrame').click();
     await lessonPage.locator('#knowledgeQuiz [data-question="0"] [data-answer="0"]').click();
     assert.equal(await lessonPage.locator('.story-panel .progress-track').getAttribute('aria-valuenow'), '2');
@@ -196,6 +206,9 @@ async function main() {
     assert.equal(await lessonPage.locator('.story-panel .progress-track').getAttribute('aria-valuenow'), '2');
     assert.equal(await lessonPage.locator('#knowledgeQuiz [data-question="0"] [data-answer="0"]').isDisabled(), true);
     await lessonPage.goto(`${baseUrl}/open-bible-stories.html`);
+    assert.equal(await lessonPage.locator('.back-link[href="studies.html"]').count(), 1);
+    assert.equal(await lessonPage.locator('.home-link[href*="index.html"]').count(), 1);
+    assert.equal(await lessonPage.locator('main').evaluate((element) => getComputedStyle(element).paddingTop), '48px');
     const storyCatalog = lessonPage.locator('#storyGrid');
     await storyCatalog.locator('a[href*="story=01"]').waitFor({ state: 'visible', timeout: 30000 });
     assert.match(await storyCatalog.locator('a[href*="story=01"]').textContent(), /In progress/);

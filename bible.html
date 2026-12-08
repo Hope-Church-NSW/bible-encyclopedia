@@ -1102,9 +1102,9 @@ body.project-unified-header.project-bible-page .project-header{
 
 .geography-list{display:grid;gap:10px}.geography-item{padding:13px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}.geography-item h4{margin:0;color:var(--gold2);font-size:17px}.geography-kind{display:inline-block;margin-inline-start:7px;color:var(--muted);font-size:12px}.geography-item p{margin:5px 0 0;color:var(--white);line-height:1.7;white-space:normal}.geography-map{margin-top:10px}
 
-.original-language-modal{z-index:1100}.language-body{padding:20px}.language-block{padding:16px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}.language-block + .language-block{margin-top:12px}.language-label{margin:0 0 8px;color:var(--gold2);font-size:15px}.language-arabic,.language-original,.language-meaning{margin:0;color:var(--white);font-size:19px;line-height:2}.language-original{font-family:"SBL Hebrew","Ezra SIL","SBL Greek","Gentium Plus","Times New Roman",serif;font-size:23px}.language-meaning-note{display:block;margin-top:8px;color:var(--muted);font-size:12px;line-height:1.7}.language-source{margin:12px 0 0;color:var(--muted);font-size:12px;line-height:1.7}.language-loading{padding:22px;color:var(--white)}
-.translation-comparison-card{padding:16px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}.translation-comparison-card + .translation-comparison-card{margin-top:12px}.translation-comparison-label{margin:0 0 8px;color:var(--gold2);font-size:15px}.translation-comparison-text{margin:0;color:var(--white);font-size:19px;line-height:2;white-space:pre-wrap}.translation-comparison-error{color:var(--muted)}
-.original-word-list{display:flex;flex-wrap:wrap;gap:8px}.original-word-card{min-width:120px;max-width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}.original-word-text{display:block;color:var(--white);font-family:"SBL Hebrew","Ezra SIL","SBL Greek","Gentium Plus","Times New Roman",serif;font-size:21px;line-height:1.7}.original-word-metadata{display:block;margin-top:3px;color:var(--muted);font-size:12px;line-height:1.6}.original-word-gloss{color:var(--gold2)}.original-language-glosses{margin:8px 0 0;color:var(--white);line-height:1.8}
+.original-language-modal{z-index:1100}.language-body{padding:20px}.language-block{padding:16px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}.language-block + .language-block{margin-top:12px}.language-label{margin:0 0 8px;color:var(--white);font-size:18px;font-weight:400}.language-arabic,.language-original,.language-meaning{margin:0;color:#fff;font-size:21px;line-height:1.9}.language-original{font-family:"SBL Hebrew","Ezra SIL","SBL Greek","Gentium Plus","Times New Roman",serif;font-size:26px;font-weight:400;line-height:1.9}.language-meaning-note{display:block;margin-top:8px;color:var(--white);font-size:16px;font-weight:400;line-height:1.8}.language-source{margin:12px 0 0;color:var(--white);font-size:15px;font-weight:400;line-height:1.8}.language-loading{padding:22px;color:var(--white);font-size:18px}
+.translation-comparison-item + .translation-comparison-item{margin-top:12px}.translation-comparison-card{padding:0;border:1px solid var(--line);border-radius:8px;background:var(--panel2);white-space:normal}.translation-comparison-label{margin:0 0 4px;padding:0;color:var(--gold2);font-size:16px}.translation-comparison-text{margin:0;padding:0;color:var(--white);font-size:19px;line-height:1.7;white-space:pre-wrap}.translation-comparison-error{color:var(--muted)}
+.original-word-list{display:flex;flex-wrap:wrap;gap:8px}.original-word-card{min-width:120px;max-width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}.original-word-text{display:block;color:var(--white);font-family:"SBL Hebrew","Ezra SIL","SBL Greek","Gentium Plus","Times New Roman",serif;font-size:26px;font-weight:400;line-height:1.7}.original-word-text[lang="he"]{color:var(--gold2)}.original-word-metadata{display:block;margin-top:4px;color:var(--white);font-size:16px;font-weight:400;line-height:1.7}.original-word-gloss{color:var(--white);font-weight:400}.original-language-glosses{margin:8px 0 0;color:var(--white);font-size:18px;font-weight:400;line-height:1.8}
 
 .commentary-explanation p{
     margin:0;
@@ -3164,6 +3164,7 @@ async function showTranslationComparison(verse,requestId){
             text = language === APP_LANGUAGE
                 ? verse.text
                 : (await loadTranslationChapter(language,verse)).get(verse.verse) || "";
+            text = text.trim();
         }catch(error){
             if(requestId !== translationComparisonRequest) return;
             console.error(`Unable to load the ${language} Bible translation for comparison.`,error);
@@ -3173,12 +3174,7 @@ async function showTranslationComparison(verse,requestId){
         const message = failed
             ? ui("تعذر تحميل هذه الترجمة.","This translation could not be loaded.","No se pudo cargar esta traducción.","Impossible de charger cette traduction.")
             : ui("لا تتوفر آية مطابقة في هذه الترجمة.","No matching verse is available in this translation.","No hay un versículo coincidente disponible en esta traducción.","Aucun verset correspondant n’est disponible dans cette traduction.");
-        cards.push(`
-            <section class="translation-comparison-card">
-                <h3 class="translation-comparison-label" lang="${language}" dir="${details.direction}">${details.label}</h3>
-                <p class="translation-comparison-text${text ? "" : " translation-comparison-error"}" lang="${language}" dir="${details.direction}">${escapeHTML(text || message)}</p>
-            </section>
-        `);
+        cards.push(`<section class="translation-comparison-item"><h3 class="translation-comparison-label" lang="${language}" dir="${details.direction}">${details.label}</h3><div class="translation-comparison-card"><p class="translation-comparison-text${text ? "" : " translation-comparison-error"}" lang="${language}" dir="${details.direction}">${escapeHTML(text || message)}</p></div></section>`);
         content.innerHTML = cards.join("");
     }
 }

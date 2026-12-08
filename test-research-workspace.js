@@ -77,6 +77,18 @@ async function main() {
     await page.goto(`${baseUrl}/research-workspace.html`);
     await page.locator('#searchStatus').getByText('Local indexes are ready.').waitFor({ timeout: 30000 });
     assert.equal(await page.locator('h1').textContent(), 'Bible Research Workspace');
+    assert.equal(await page.locator('.project-home-return').getAttribute('href'), 'index.html?home=1');
+    assert.equal(await page.locator('.project-studies-return').getAttribute('href'), 'studies.html');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const [homeBounds, studiesBounds] = await Promise.all([
+      page.locator('.project-home-return').boundingBox(),
+      page.locator('.project-studies-return').boundingBox()
+    ]);
+    assert.ok(
+      homeBounds && studiesBounds && homeBounds.x >= studiesBounds.x + studiesBounds.width,
+      `Home and studies links should sit side by side on mobile: ${JSON.stringify({ homeBounds, studiesBounds })}`
+    );
+    await page.setViewportSize({ width: 1280, height: 720 });
 
     await page.locator('#globalSearchInput').fill('Abraham');
     await page.locator('#globalSearchForm button[type="submit"]').click();

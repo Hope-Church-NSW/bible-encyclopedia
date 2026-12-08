@@ -131,6 +131,51 @@ async function main() {
     const content = page.locator('#originalLanguageContent');
     await content.getByText('re.shit', { exact: false }).waitFor({ state: 'visible', timeout: 30000 });
     const genesisText = await content.textContent();
+    assert.equal(
+      await content.locator('.language-original').evaluate((element) => getComputedStyle(element).fontSize),
+      '26px'
+    );
+    assert.equal(
+      await content.locator('.language-label').filter({ hasText: 'دراسة مفردات المصدر' }).evaluate((element) => getComputedStyle(element).fontSize),
+      '18px'
+    );
+    assert.equal(
+      await content.locator('.language-meaning-note').first().evaluate((element) => getComputedStyle(element).fontSize),
+      '16px'
+    );
+    assert.equal(
+      await content.locator('.original-word-metadata').first().evaluate((element) => getComputedStyle(element).fontSize),
+      '16px'
+    );
+    assert.equal(
+      await content.locator('.original-language-glosses').evaluate((element) => getComputedStyle(element).fontSize),
+      '18px'
+    );
+    assert.equal(
+      await content.locator('.original-word-text[lang="he"]').first().evaluate((element) => getComputedStyle(element).color),
+      'rgb(242, 214, 117)'
+    );
+    const originalTextColor = await content.locator('.language-original').evaluate((element) => getComputedStyle(element).color);
+    assert.equal(originalTextColor, 'rgb(255, 255, 255)');
+    assert.equal(
+      await content.locator('.language-arabic').evaluate((element) => getComputedStyle(element).color),
+      originalTextColor
+    );
+    for (const selector of [
+      '.language-original',
+      '.language-label',
+      '.original-word-text',
+      '.language-meaning-note',
+      '.language-source',
+      '.original-word-metadata',
+      '.original-word-gloss',
+      '.original-language-glosses'
+    ]) {
+      const style = await content.locator(selector).first().evaluate((element) => ({
+        fontWeight: getComputedStyle(element).fontWeight
+      }));
+      assert.equal(style.fontWeight, '400', `${selector} should use a regular font weight`);
+    }
     assert.match(genesisText, /H7225/);
     assert.match(genesisText, /first: beginning/);
     assert.match(genesisText, /HVqp3ms/);
@@ -149,6 +194,10 @@ async function main() {
     assert.match(johnText, /ἐν/);
     assert.match(johnText, /V-IAI-3S/);
     assert.match(johnText, /N-DSF/);
+    assert.equal(
+      await content.locator('.original-word-text[lang="el"]').first().evaluate((element) => getComputedStyle(element).color),
+      'rgb(244, 247, 251)'
+    );
     const firstCard = page.locator('#originalLanguageContent .original-word-card').first();
     const bounds = await firstCard.boundingBox();
     assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 390, 'Lexical cards should fit a phone viewport');

@@ -82,7 +82,7 @@ async function main() {
       const records = JSON.parse(fs.readFileSync(path.join(__dirname, translation.file), 'utf8'));
       const verse = records.find((item) => item.book === '01-gen' && item.chapter === 1 && item.verse === 1);
       assert.ok(verse, `Missing Genesis 1:1 in ${translation.file}`);
-      expected[language] = verse.text;
+      expected[language] = verse.text.trim();
     }
 
     assert.equal(await cards.count(), 4);
@@ -92,6 +92,20 @@ async function main() {
     assert.deepEqual(await page.locator('.translation-comparison-text').allTextContents(), [
       expected.ar, expected.en, expected.es, expected.fr
     ]);
+    assert.equal(await cards.first().evaluate((element) => getComputedStyle(element).padding), '0px');
+    assert.equal(await cards.first().locator('.translation-comparison-label').count(), 0);
+    assert.equal(
+      await cards.first().locator('.translation-comparison-text').textContent(),
+      expected.ar
+    );
+    assert.equal(
+      await cards.first().locator('.translation-comparison-text').evaluate((element) => getComputedStyle(element).padding),
+      '0px'
+    );
+    assert.ok(
+      await cards.first().evaluate((element) => element.getBoundingClientRect().height <= 55),
+      'Translation verse boxes should fit closely around the verse text'
+    );
     assert.equal(await page.locator('#featureTitle').textContent(), 'Compare translations');
     await page.setViewportSize({ width: 390, height: 844 });
     const cardBounds = await cards.evaluateAll((items) => items.map((item) => {
