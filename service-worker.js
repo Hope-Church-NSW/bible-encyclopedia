@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bible-encyclopedia-v41';
+const CACHE_NAME = 'bible-encyclopedia-v46';
 const CORE_ASSETS = [
   'index.html',
   'studies.html',

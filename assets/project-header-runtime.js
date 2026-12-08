@@ -1,5 +1,5 @@
 (function () {
-    const TRANSLATION_VERSION = '20261130-1';
+    const TRANSLATION_VERSION = '20261208-7';
     const pageName = location.pathname.split('/').pop() || 'index.html';
     const translationBundle = pageName.replace(/\.html$/, '.json');
     const PROJECT_PREFERENCES_KEY = 'bibleReaderPreferencesV1';
@@ -31,6 +31,7 @@
             openSettings: 'فتح الإعدادات',
             home: 'الرئيسية',
             studies: 'الدراسات',
+            messiahProphecies: 'المسيح في النبوات',
             biblicalBooks: '📖 الأسفار الكتابية',
             brandName: 'موسوعة الكتاب المقدس',
             brandChurch: 'كنيسة رجاء الأمم سيدني',
@@ -58,6 +59,7 @@
             openSettings: 'Open settings',
             home: 'Home',
             studies: 'Studies',
+            messiahProphecies: 'Christ in Prophecies',
             biblicalBooks: '📖 Biblical Books',
             brandName: 'Bible Encyclopedia',
             brandChurch: 'Hope of Nations Church Sydney',
@@ -85,6 +87,7 @@
             openSettings: 'Abrir configuración',
             home: 'Inicio',
             studies: 'Estudios',
+            messiahProphecies: 'Cristo en las profecías',
             biblicalBooks: '📖 Libros bíblicos',
             brandName: 'Enciclopedia de la Biblia',
             brandChurch: 'Iglesia Esperanza de las Naciones de Sídney',
@@ -112,6 +115,7 @@
             openSettings: 'Ouvrir les paramètres',
             home: 'Accueil',
             studies: 'Études',
+            messiahProphecies: 'Le Christ dans les prophéties',
             biblicalBooks: '📖 Livres bibliques',
             brandName: 'Encyclopédie biblique',
             brandChurch: 'Église Espoir des Nations de Sydney',
@@ -659,6 +663,7 @@
     }
     document.body.classList.add('project-unified-header');
     const returnControl = header.querySelector('.back-button, .back-btn, .home-button, .home-btn, .back-link');
+    const propheciesControl = header.querySelector('.header-prophecies-back');
     const riversControl = header.querySelector('.header-rivers-back');
     const logo = header.querySelector('img');
     const returnHref = 'index.html?home=1';
@@ -701,7 +706,19 @@
     back.append(homeIcon, backText);
     if (!isHomePage) {
         actions.appendChild(back);
-        if (!location.pathname.endsWith('studies.html')) {
+        if (propheciesControl && selectedLanguage === 'ar') {
+            propheciesControl.className = 'project-return project-prophecies-return';
+            propheciesControl.href = '#bookStudies';
+            propheciesControl.title = runtimeUi.messiahProphecies;
+            propheciesControl.setAttribute('aria-label', runtimeUi.messiahProphecies);
+            const propheciesIcon = document.createElement('span');
+            propheciesIcon.setAttribute('aria-hidden', 'true');
+            propheciesIcon.textContent = '✝';
+            const propheciesText = document.createElement('span');
+            propheciesText.textContent = runtimeUi.messiahProphecies;
+            propheciesControl.replaceChildren(propheciesIcon, propheciesText);
+            actions.appendChild(propheciesControl);
+        } else if (!location.pathname.endsWith('studies.html')) {
             const studies = document.createElement('a');
             studies.className = 'project-return project-studies-return';
             studies.href = 'studies.html';
@@ -736,6 +753,16 @@
         booksReturn.href = '#bookIndex';
         booksReturn.textContent = runtimeUi.biblicalBooks;
         actions.appendChild(booksReturn);
+    }
+    if (actions.querySelector('.project-home-return')) {
+        header.classList.add('project-header-with-navigation');
+        if (actions.querySelector('.project-prophecies-return')) {
+            header.classList.add('project-header-with-prophecies');
+        } else if (actions.querySelector('.project-studies-return')) {
+            header.classList.add('project-header-with-studies');
+        } else {
+            header.classList.add('project-header-single-navigation');
+        }
     }
     header.append(brand, actions);
     document.querySelectorAll('footer, .footer-note').forEach((footer) => footer.remove());

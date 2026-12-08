@@ -112,6 +112,28 @@ function studySourceFiles() {
   return fs.readdirSync(ROOT).filter((file) => file.endsWith('-study.txt') && !file.endsWith('-study-en.txt'));
 }
 
+function messianicBookStudyNames() {
+  const books = [
+    ['genesis','Genesis','Génesis','Genèse'],['exodus','Exodus','Éxodo','Exode'],['leviticus','Leviticus','Levítico','Lévitique'],
+    ['numbers','Numbers','Números','Nombres'],['deuteronomy','Deuteronomy','Deuteronomio','Deutéronome'],
+    ['joshua','Joshua','Josué','Josué'],['judges','Judges','Jueces','Juges'],['ruth','Ruth','Rut','Ruth'],
+    ['1-samuel','1 Samuel','1 Samuel','1 Samuel'],['2-samuel','2 Samuel','2 Samuel','2 Samuel'],
+    ['1-kings','1 Kings','1 Reyes','1 Rois'],['2-kings','2 Kings','2 Reyes','2 Rois'],
+    ['1-chronicles','1 Chronicles','1 Crónicas','1 Chroniques'],['2-chronicles','2 Chronicles','2 Crónicas','2 Chroniques'],
+    ['ezra','Ezra','Esdras','Esdras'],['nehemiah','Nehemiah','Nehemías','Néhémie'],['esther','Esther','Ester','Esther'],
+    ['job','Job','Job','Job'],['psalms','Psalms','Salmos','Psaumes'],['proverbs','Proverbs','Proverbios','Proverbes'],
+    ['ecclesiastes','Ecclesiastes','Eclesiastés','Ecclésiaste'],['song-of-solomon','Song of Songs','Cantares','Cantique des cantiques'],
+    ['isaiah','Isaiah','Isaías','Ésaïe'],['jeremiah','Jeremiah','Jeremías','Jérémie'],
+    ['lamentations','Lamentations','Lamentaciones','Lamentations'],['ezekiel','Ezekiel','Ezequiel','Ézéchiel'],
+    ['daniel','Daniel','Daniel','Daniel'],['hosea','Hosea','Oseas','Osée'],['joel','Joel','Joel','Joël'],['amos','Amos','Amós','Amos'],
+    ['obadiah','Obadiah','Abdías','Abdias'],['jonah','Jonah','Jonás','Jonas'],['micah','Micah','Miqueas','Michée'],
+    ['nahum','Nahum','Nahúm','Nahum'],['habakkuk','Habakkuk','Habacuc','Habacuc'],['zephaniah','Zephaniah','Sofonías','Sophonie'],
+    ['haggai','Haggai','Hageo','Aggée'],['zechariah','Zechariah','Zacarías','Zacharie'],['malachi','Malachi','Malaquías','Malachie']
+  ];
+  const languageIndex = { en: 1, es: 2, fr: 3 }[targetLanguage];
+  return Object.fromEntries(books.map(([id, ...names]) => [id, names[languageIndex - 1]]));
+}
+
 function normalize(value) {
   return String(value || '').replace(/\s+/g, ' ').trim();
 }
@@ -200,7 +222,33 @@ function extractStrings() {
     const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
     for (const line of source.split(/\r?\n/)) addIfArabic(strings, line, file);
   }
+  const messianicStudyPath = path.join(ROOT, 'assets', 'messiah-prophecies-by-book.ar.json');
+  if (fs.existsSync(messianicStudyPath)) {
+    const data = JSON.parse(fs.readFileSync(messianicStudyPath, 'utf8'));
+    for (const book of data.books || []) {
+      for (const text of book.study || []) addIfArabic(strings, text, 'assets/messiah-prophecies-by-book.ar.json');
+    }
+  }
   return strings;
+}
+
+function writeLocalizedBookStudies(translations) {
+  if (encyclopediaOnly || commentaryOnly) return;
+  const sourcePath = path.join(ROOT, 'assets', 'messiah-prophecies-by-book.ar.json');
+  if (!fs.existsSync(sourcePath)) return;
+  const source = JSON.parse(fs.readFileSync(sourcePath, 'utf8'));
+  const names = messianicBookStudyNames();
+  const books = source.books.map((book) => {
+    const study = book.study.map((text) => normalizeTranslation(translations[normalize(text)]));
+    if (!names[book.id] || study.some((text, index) => !hasValidTranslation(book.study[index], translations))) return null;
+    return { id: book.id, name: names[book.id], icon: book.icon, study };
+  });
+  if (books.some((book) => !book)) return;
+  fs.writeFileSync(
+    path.join(ROOT, 'assets', `messiah-prophecies-by-book.${targetLanguage}.json`),
+    `${JSON.stringify({ language: targetLanguage, books }, null, 2)}\n`,
+    'utf8'
+  );
 }
 
 function writeStudyFiles(translations) {
@@ -605,6 +653,7 @@ async function main() {
   if (args.has('--audit')) {
     if (shard) throw new Error('Audit merged translations without --shard.');
     writeStudyFiles(translations);
+    writeLocalizedBookStudies(translations);
     writeLocalizedEncyclopedia(translations);
     writeLocalizedCommentary(translations);
     console.log(JSON.stringify(writeReport(strings, translations), null, 2));
@@ -644,6 +693,7 @@ async function main() {
     fs.writeFileSync(OUTPUT, `${JSON.stringify(translations, null, 2)}\n`, 'utf8');
     if (!shard) {
       writeStudyFiles(translations);
+      writeLocalizedBookStudies(translations);
       writeLocalizedEncyclopedia(translations);
       if (!pending.length) writeLocalizedCommentary(translations);
     }
@@ -652,6 +702,7 @@ async function main() {
   }
   if (!shard) {
     writeStudyFiles(translations);
+    writeLocalizedBookStudies(translations);
     writeLocalizedEncyclopedia(translations);
     writeLocalizedCommentary(translations);
   }

@@ -40,6 +40,7 @@ header{
 }
 
 .header-inner{
+    direction:ltr;
     width:min(1400px,92%);
     min-height:96px;
     margin:auto;
@@ -50,13 +51,14 @@ header{
 }
 
 .brand{
+    direction:rtl;
+    order:1;
     display:flex;
     align-items:center;
     gap:14px;
 }
 
-.brand-copy{text-align:right}
-html[dir="ltr"] .brand-copy{text-align:left}
+.brand-copy{text-align:center}
 
 .brand-logo{
     width:68px;
@@ -73,7 +75,7 @@ html[dir="ltr"] .brand-copy{text-align:left}
 .brand-subtitle{
     margin-top:3px;
     color:var(--white);
-    font-size:14px;
+    font-size:15px;
     font-weight:800;
 }
 
@@ -88,6 +90,7 @@ html[dir="ltr"] .brand-copy{text-align:left}
 }
 
 .home-button{
+    order:2;
     display:flex;
     align-items:center;
     justify-content:center;
@@ -264,9 +267,12 @@ h1{
 [hidden]{display:none!important}
 
 @media(max-width:600px){
-    .header-inner{min-height:80px}
+    .header-inner{min-height:80px;padding:8px 0;flex-direction:column;justify-content:center;gap:8px}
+    .brand{order:1;justify-content:flex-start;align-self:flex-start}
+    .brand-copy{text-align:center}
+    .home-button{order:2;align-self:center}
     .brand-logo{width:52px;height:52px}
-    .brand-subtitle{font-size:12px}
+    .brand-subtitle{font-size:13px}
     .home-button{min-height:42px;padding:8px 11px;font-size:14px}
     main{width:min(100% - 24px,1100px);padding-top:22px}
 }
