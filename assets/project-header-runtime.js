@@ -1,5 +1,5 @@
 (function () {
-    const TRANSLATION_VERSION = '20261208-7';
+    const TRANSLATION_VERSION = '20261209-7';
     const pageName = location.pathname.split('/').pop() || 'index.html';
     const translationBundle = pageName.replace(/\.html$/, '.json');
     const PROJECT_PREFERENCES_KEY = 'bibleReaderPreferencesV1';
@@ -437,6 +437,240 @@
         { theme: 'blue', font: 'default', size: 21 },
         readProjectPreferences()
     );
+    const PROJECT_BASE_FONT_SIZE = 21;
+    const projectFontBaselines = new Map();
+    let projectFontScalingReady = false;
+
+    function isProjectTextElement(element) {
+        if (!(element instanceof HTMLElement) || element.closest('svg')) return false;
+        if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(element.tagName)) return false;
+        return element.matches('input, textarea, select, option')
+            || Array.from(element.childNodes).some((node) =>
+                node.nodeType === Node.TEXT_NODE && /\S/.test(node.textContent || '')
+            );
+    }
+
+    function collectProjectFontBaselines(root) {
+        const elements = [];
+        if (root instanceof HTMLElement) elements.push(root);
+        if (root.querySelectorAll) elements.push(...root.querySelectorAll('*'));
+        elements.forEach((element) => {
+            if (!isProjectTextElement(element) || projectFontBaselines.has(element)) return;
+            const fontSize = Number.parseFloat(getComputedStyle(element).fontSize);
+            if (!Number.isFinite(fontSize)) return;
+            projectFontBaselines.set(element, {
+                fontSize,
+                inlineValue: element.style.getPropertyValue('font-size'),
+                inlinePriority: element.style.getPropertyPriority('font-size')
+            });
+        });
+    }
+
+    function restoreProjectFontBaselines() {
+        projectFontBaselines.forEach((baseline, element) => {
+            if (!element.isConnected) {
+                projectFontBaselines.delete(element);
+                return;
+            }
+            if (baseline.inlineValue) {
+                element.style.setProperty('font-size', baseline.inlineValue, baseline.inlinePriority);
+            } else {
+                element.style.removeProperty('font-size');
+            }
+        });
+    }
+
+    function applyProjectFontScale(size) {
+        projectPreferences.size = Math.min(30, Math.max(17, Number(size) || PROJECT_BASE_FONT_SIZE));
+        const scale = projectPreferences.size / PROJECT_BASE_FONT_SIZE;
+        document.documentElement.style.setProperty('--project-font-scale', String(scale));
+        const sizeRange = document.querySelector('.project-setting-range');
+        const sizeValue = document.querySelector('.project-setting-size-value');
+        if (sizeRange && sizeRange.value !== String(projectPreferences.size)) {
+            sizeRange.value = String(projectPreferences.size);
+        }
+        if (sizeValue && sizeValue.textContent !== `${projectPreferences.size} px`) {
+            sizeValue.textContent = `${projectPreferences.size} px`;
+        }
+        if (!projectFontScalingReady) return;
+        if (scale === 1) {
+            restoreProjectFontBaselines();
+            return;
+        }
+        projectFontBaselines.forEach((baseline, element) => {
+            if (!element.isConnected) {
+                projectFontBaselines.delete(element);
+                return;
+            }
+            element.style.setProperty('font-size', `${baseline.fontSize * scale}px`, 'important');
+        });
+    }
+
+    const BIBLE_REFERENCE_SELECTOR = '[class*="reference"], [class*="Reference"], [class*="citation"], [class*="Citation"], [id*="reference"], [id*="Reference"], [data-bible-reference], .verbatim-study pre, #studyText';
+
+    function escapeReferenceHtml(value) {
+        return String(value).replace(/[&<>"']/g, (character) => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[character]);
+    }
+
+    function bibleReferenceDirection(book) {
+        return /[\u0590-\u08FF]/u.test(String(book)) ? 'rtl' : 'ltr';
+    }
+
+    function bibleReferenceNumbersMarkup(chapter, verse, rangeSeparator, rangeEnd, direction) {
+        const verseText = `${verse}${rangeSeparator ? `${rangeSeparator}${rangeEnd}` : ''}`;
+        return `<bdi class="project-bible-reference-numbers" dir="${direction}"><bdi class="project-bible-reference-chapter" dir="ltr">${escapeReferenceHtml(chapter)}</bdi><span class="project-bible-reference-numbers-separator" dir="ltr"> : </span><bdi class="project-bible-reference-verse" dir="ltr">${escapeReferenceHtml(verseText)}</bdi></bdi>`;
+    }
+
+    function createBibleReferenceNumberLabel(chapter, verse, rangeSeparator, rangeEnd, direction) {
+        const numberText = `${chapter} : ${verse}${rangeSeparator ? `${rangeSeparator}${rangeEnd}` : ''}`;
+        const numbers = document.createElement('bdi');
+        numbers.className = 'project-bible-reference-numbers';
+        numbers.dir = direction;
+
+        const chapterLabel = document.createElement('bdi');
+        chapterLabel.className = 'project-bible-reference-chapter';
+        chapterLabel.dir = 'ltr';
+        chapterLabel.textContent = chapter;
+
+        const separator = document.createElement('span');
+        separator.className = 'project-bible-reference-numbers-separator';
+        separator.dir = 'ltr';
+        separator.textContent = ' : ';
+
+        const verseLabel = document.createElement('bdi');
+        verseLabel.className = 'project-bible-reference-verse';
+        verseLabel.dir = 'ltr';
+        verseLabel.textContent = `${verse}${rangeSeparator ? `${rangeSeparator}${rangeEnd}` : ''}`;
+
+        numbers.append(chapterLabel, separator, verseLabel);
+        return { numbers, numberText };
+    }
+
+    function createBibleReferenceElement(book, chapter, verse, rangeSeparator, rangeEnd) {
+        const direction = bibleReferenceDirection(book);
+        const { numbers, numberText } = createBibleReferenceNumberLabel(chapter, verse, rangeSeparator, rangeEnd, direction);
+        const reference = document.createElement('span');
+        reference.className = 'project-bible-reference';
+        reference.dir = direction;
+        reference.setAttribute('aria-label', `${book} ${numberText}`);
+
+        const bookLabel = document.createElement('bdi');
+        bookLabel.className = 'project-bible-reference-book';
+        bookLabel.dir = 'auto';
+        bookLabel.textContent = book;
+
+        reference.append(bookLabel, document.createTextNode(' '), numbers);
+        return reference;
+    }
+
+    function formatBibleReferenceMarkup(value) {
+        const text = String(value ?? '');
+        const match = text.match(/^(\s*)(.+?)\s+(\d+)\s*:\s*(\d+)(?:\s*([-–])\s*(\d+))?(\s*)$/u);
+        if (match) {
+            const [, leading, book, chapter, verse, rangeSeparator, rangeEnd, trailing] = match;
+            const numberText = `${chapter} : ${verse}${rangeSeparator ? `${rangeSeparator}${rangeEnd}` : ''}`;
+            const direction = bibleReferenceDirection(book);
+            const numbers = bibleReferenceNumbersMarkup(chapter, verse, rangeSeparator, rangeEnd, direction);
+            return `${escapeReferenceHtml(leading)}<span class="project-bible-reference" dir="${direction}" aria-label="${escapeReferenceHtml(`${book} ${numberText}`)}"><bdi class="project-bible-reference-book" dir="auto">${escapeReferenceHtml(book)}</bdi> ${numbers}</span>${escapeReferenceHtml(trailing)}`;
+        }
+        const direction = document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr';
+        return escapeReferenceHtml(text).replace(/(\d+)\s*:\s*(\d+)(?:\s*([-–])\s*(\d+))?/g, (_, chapter, verse, rangeSeparator, rangeEnd) =>
+            bibleReferenceNumbersMarkup(chapter, verse, rangeSeparator, rangeEnd, direction)
+        );
+    }
+
+    window.formatBibleReferenceMarkup = formatBibleReferenceMarkup;
+
+    function formatBibleReferences(root) {
+        const containers = [];
+        if (root.nodeType === Node.ELEMENT_NODE && root.matches(BIBLE_REFERENCE_SELECTOR)) {
+            containers.push(root);
+        }
+        if (root.querySelectorAll) {
+            containers.push(...root.querySelectorAll(BIBLE_REFERENCE_SELECTOR));
+        }
+
+        containers.forEach((container) => {
+            const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+            const textNodes = [];
+            while (walker.nextNode()) textNodes.push(walker.currentNode);
+
+            textNodes.forEach((textNode) => {
+                if (!textNode.nodeValue || /[\u2066-\u2069]/.test(textNode.nodeValue)) return;
+                if (textNode.parentElement.closest('.project-bible-reference, bdi[dir="ltr"]')) return;
+                const fullReference = textNode.nodeValue.match(/^(\s*)(.+?)\s+(\d+)\s*:\s*(\d+)(?:\s*([-–])\s*(\d+))?(\s*)$/u);
+                if (fullReference) {
+                    const [, leading, book, chapter, verse, rangeSeparator, rangeEnd, trailing] = fullReference;
+                    const fragment = document.createDocumentFragment();
+                    if (leading) fragment.append(document.createTextNode(leading));
+                    fragment.append(createBibleReferenceElement(book, chapter, verse, rangeSeparator, rangeEnd));
+                    if (trailing) fragment.append(document.createTextNode(trailing));
+                    textNode.replaceWith(fragment);
+                    return;
+                }
+                const pattern = /(\d+)\s*:\s*(\d+)(?:\s*([-–])\s*(\d+))?/g;
+                if (!pattern.test(textNode.nodeValue)) return;
+                pattern.lastIndex = 0;
+
+                const fragment = document.createDocumentFragment();
+                let lastIndex = 0;
+                textNode.nodeValue.replace(pattern, (match, chapter, verse, rangeSeparator, rangeEnd, index) => {
+                    fragment.append(document.createTextNode(textNode.nodeValue.slice(lastIndex, index)));
+                    const { numbers: referenceNumbers } = createBibleReferenceNumberLabel(
+                        chapter,
+                        verse,
+                        rangeSeparator,
+                        rangeEnd,
+                        document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr'
+                    );
+                    fragment.append(referenceNumbers);
+                    lastIndex = index + match.length;
+                    return match;
+                });
+                fragment.append(document.createTextNode(textNode.nodeValue.slice(lastIndex)));
+                textNode.replaceWith(fragment);
+            });
+        });
+    }
+
+    function initializeProjectFontScaling() {
+        if (projectFontScalingReady) return;
+        formatBibleReferences(document.body);
+        collectProjectFontBaselines(document.body);
+        projectFontScalingReady = true;
+        applyProjectFontScale(projectPreferences.size);
+
+        const observer = new MutationObserver((records) => {
+            const additions = new Set();
+            records.forEach((record) => {
+                record.addedNodes.forEach((node) => {
+                    if (node.nodeType === Node.ELEMENT_NODE) additions.add(node);
+                    else if (node.parentElement) additions.add(node.parentElement);
+                });
+            });
+            if (!additions.size) return;
+            additions.forEach(formatBibleReferences);
+            restoreProjectFontBaselines();
+            additions.forEach(collectProjectFontBaselines);
+            applyProjectFontScale(projectPreferences.size);
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+
+        window.addEventListener('resize', () => {
+            restoreProjectFontBaselines();
+            projectFontBaselines.clear();
+            collectProjectFontBaselines(document.body);
+            applyProjectFontScale(projectPreferences.size);
+        });
+    }
+
+    window.setProjectFontSize = applyProjectFontScale;
 
     function applyProjectPreferences() {
         if (!['blue', 'white', 'black'].includes(projectPreferences.theme)) projectPreferences.theme = 'blue';
@@ -445,12 +679,15 @@
         document.body.dataset.projectTheme = projectPreferences.theme;
         document.body.dataset.readerTheme = projectPreferences.theme;
         document.documentElement.style.setProperty('--reader-font-family', PROJECT_FONTS[projectPreferences.font]);
-        document.documentElement.style.setProperty('--reader-font-size', `${projectPreferences.size}px`);
+        document.documentElement.style.setProperty('--reader-font-size', `${PROJECT_BASE_FONT_SIZE}px`);
         document.body.style.setProperty('font-family', PROJECT_FONTS[projectPreferences.font], 'important');
-        document.body.style.setProperty('--project-body-size', `${projectPreferences.size}px`);
-        document.body.style.setProperty('--project-section-size', `${Math.min(38, projectPreferences.size + 7)}px`);
-        document.body.style.setProperty('--project-title-size', `${Math.min(48, projectPreferences.size + 15)}px`);
-        document.body.style.setProperty('font-size', `${projectPreferences.size}px`);
+        document.body.style.setProperty('--project-small-size', `${PROJECT_BASE_FONT_SIZE - 3}px`);
+        document.body.style.setProperty('--project-body-size', `${PROJECT_BASE_FONT_SIZE}px`);
+        document.body.style.setProperty('--project-subheading-size', `${PROJECT_BASE_FONT_SIZE + 3}px`);
+        document.body.style.setProperty('--project-section-size', `${PROJECT_BASE_FONT_SIZE + 7}px`);
+        document.body.style.setProperty('--project-title-size', `${PROJECT_BASE_FONT_SIZE + 15}px`);
+        document.body.style.setProperty('font-size', `${PROJECT_BASE_FONT_SIZE}px`);
+        applyProjectFontScale(projectPreferences.size);
     }
 
     function saveProjectPreference(name, value) {
@@ -459,6 +696,11 @@
         if (name === 'size') projectPreferences.size = Number(value);
         applyProjectPreferences();
         localStorage.setItem(PROJECT_PREFERENCES_KEY, JSON.stringify(projectPreferences));
+    }
+
+    if (document.body.dataset.projectFontScaleOnly === 'true') {
+        initializeProjectFontScaling();
+        return;
     }
 
     applyProjectPreferences();
@@ -655,6 +897,7 @@
 
     const header = document.querySelector('header, .top-frame, .site-header');
     if (!header) {
+        initializeProjectFontScaling();
         applyProjectTranslations().finally(() => {
             revealProjectPage();
             restoreLanguagePosition();
@@ -770,6 +1013,7 @@
     projectFooter.className = 'project-footer';
     projectFooter.innerHTML = '<div>موسوعة الكتاب المقدس</div><div>كنيسة رجاء الأمم سيدني</div>';
     document.body.appendChild(projectFooter);
+    initializeProjectFontScaling();
     applyProjectTranslations().finally(() => {
         revealProjectPage();
         restoreLanguagePosition();

@@ -580,12 +580,24 @@ main{
 .verse-image-header h2{margin:0;color:#f5d977;font:900 22px/1.3 Tahoma,Arial,sans-serif}
 .verse-image-close{width:40px;height:40px;border:1px solid #d4af37;border-radius:50%;color:#fff;background:#071526;font-size:24px;cursor:pointer}
 .verse-image-canvas{display:block;width:min(100%,480px);height:auto;margin:0 auto 16px;border:1px solid rgba(255,255,255,.22);border-radius:10px;background:#0b2d5c}
+.verse-font-controls{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px 12px;margin:0 auto 16px;max-width:560px}
+.verse-font-controls label{color:#fff;font:800 14px/1.4 Tahoma,Arial,sans-serif}
+.verse-font-controls output{color:#f5d977;font:800 14px/1.4 Tahoma,Arial,sans-serif}
+.verse-font-range{grid-column:1/3;width:100%;accent-color:#d4af37}
+.verse-font-auto{min-height:40px;padding:7px 12px;border:1px solid rgba(212,175,55,.7);border-radius:8px;color:#fff;background:#153a64;font:800 13px/1 Tahoma,Arial,sans-serif;cursor:pointer}
+.verse-font-auto[aria-pressed="true"]{border-color:#fff1a2;box-shadow:0 0 0 2px #d4af37}
+.verse-font-hint{grid-column:1/-1;margin:0;color:#d9e3ed;font:600 12px/1.5 Tahoma,Arial,sans-serif}
 .verse-background-options,.verse-image-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
 .verse-background-button,.verse-image-button,.verse-upload-label{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 13px;border:1px solid rgba(212,175,55,.7);border-radius:8px;color:#fff;background:#153a64;font:800 13px/1 Tahoma,Arial,sans-serif;cursor:pointer}
 .verse-background-button{align-items:flex-end;width:120px;min-height:76px;background-position:center;background-size:cover;text-shadow:0 1px 4px #000,0 1px 8px #000}
-.verse-background-button[data-verse-background="sky"]{background-image:linear-gradient(0deg,rgba(0,0,0,.58),transparent 70%),url("assets/verse-backgrounds/sky-clouds.svg")}
-.verse-background-button[data-verse-background="sunrise"]{background-image:linear-gradient(0deg,rgba(0,0,0,.58),transparent 70%),url("assets/verse-backgrounds/sunrise.svg")}
-.verse-background-button[data-verse-background="trees"]{background-image:linear-gradient(0deg,rgba(0,0,0,.58),transparent 70%),url("assets/verse-backgrounds/trees.svg")}
+.verse-background-button[data-verse-background="9"]{background-image:linear-gradient(0deg,rgba(0,0,0,.58),transparent 70%),url("assets/verse-backgrounds/9.jpg")}
+.verse-background-button[data-verse-background="1"]{background-image:linear-gradient(0deg,rgba(0,0,0,.58),transparent 70%),url("assets/verse-backgrounds/1.jpg")}
+.verse-background-button[data-verse-background="2"]{background-image:linear-gradient(0deg,rgba(0,0,0,.58),transparent 70%),url("assets/verse-backgrounds/2.jpg")}
+.verse-background-button[data-verse-background="3"]{background-image:linear-gradient(0deg,rgba(0,0,0,.58),transparent 70%),url("assets/verse-backgrounds/3.jpg")}
+.verse-background-button[data-verse-background="4"]{background-image:linear-gradient(0deg,rgba(0,0,0,.58),transparent 70%),url("assets/verse-backgrounds/4.jpg")}
+.verse-background-button[data-verse-background="5"]{background-image:linear-gradient(0deg,rgba(0,0,0,.58),transparent 70%),url("assets/verse-backgrounds/5.jpg")}
+.verse-background-button[data-verse-background="7"]{background-image:linear-gradient(0deg,rgba(0,0,0,.58),transparent 70%),url("assets/verse-backgrounds/7.jpg")}
+.verse-background-button[data-verse-background="8"]{background-image:linear-gradient(0deg,rgba(0,0,0,.58),transparent 70%),url("assets/verse-backgrounds/8.jpg")}
 .verse-background-button[aria-pressed="true"]{border-color:#fff1a2;box-shadow:0 0 0 3px #d4af37}
 .verse-upload-label{min-height:76px}
 .verse-upload-label input{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0}
@@ -925,11 +937,11 @@ body.english .main-card{
 }
 </style>
 <script data-project-language-bootstrap>try{const stored=localStorage.getItem('bibleAppLanguage');const language=['ar','en','es','fr'].includes(stored)?stored:'ar';document.documentElement.lang=language;document.documentElement.dir=language==='ar'?'rtl':'ltr';if(language!=='ar'){document.documentElement.classList.add('project-english-pending');document.documentElement.style.visibility='hidden'}}catch(_){}</script>
-<link rel="preload" href="assets/project-translations-pages/index.json?v=20261208-7" as="fetch" crossorigin>
-<link rel="preload" href="assets/project-translations-pages-es/index.json?v=20261208-7" as="fetch" crossorigin>
-<link rel="preload" href="assets/project-translations-pages-fr/index.json?v=20261208-7" as="fetch" crossorigin>
-<link rel="stylesheet" href="assets/project-header-runtime.css?v=20261208-7">
-<script defer src="assets/project-header-runtime.js?v=20261208-7"></script>
+<link rel="preload" href="assets/project-translations-pages/index.json?v=20261209-7" as="fetch" crossorigin>
+<link rel="preload" href="assets/project-translations-pages-es/index.json?v=20261209-7" as="fetch" crossorigin>
+<link rel="preload" href="assets/project-translations-pages-fr/index.json?v=20261209-7" as="fetch" crossorigin>
+<link rel="stylesheet" href="assets/project-header-runtime.css?v=20261209-7">
+<script defer src="assets/project-header-runtime.js?v=20261209-7"></script>
 </head>
 
 
@@ -1046,6 +1058,7 @@ body.english .main-card{
         <div class="daily-verse-actions">
             <button id="dailyVerseLike" class="daily-verse-action" type="button" onclick="toggleDailyVerseLike()">♡ إعجاب</button>
             <button id="dailyVerseShare" class="daily-verse-action" type="button" onclick="shareDailyVerse()">↗ مشاركة</button>
+            <button id="dailyVerseNotificationButton" class="daily-verse-action" type="button" aria-label="فعّل إشعار آية اليوم اليومي (9 صباحًا بتوقيت سيدني)" title="فعّل إشعار آية اليوم اليومي (9 صباحًا بتوقيت سيدني)" disabled>🔔 آية اليوم</button>
             <div class="daily-verse-more">
                 <button id="dailyVerseMore" class="daily-verse-action" type="button" aria-expanded="false" onclick="toggleDailyVerseMenu()">⋯ المزيد</button>
                 <div id="dailyVerseMenu" class="daily-verse-menu" hidden>
@@ -1055,6 +1068,7 @@ body.english .main-card{
             </div>
         </div>
         <p id="dailyVerseStatus" class="daily-verse-status" aria-live="polite"></p>
+        <p id="dailyVerseNotificationStatus" class="daily-verse-status" role="status" aria-live="polite">إشعارات آية اليوم غير مهيأة بعد.</p>
     </section>
 
     <div id="verseImageBackdrop" class="verse-image-backdrop" role="dialog" aria-modal="true" aria-labelledby="verseImageTitle" hidden>
@@ -1063,11 +1077,23 @@ body.english .main-card{
                 <h2 id="verseImageTitle">اصنع آية اليوم في صورة</h2>
                 <button class="verse-image-close" type="button" onclick="closeDailyVerseDesigner()" aria-label="إغلاق">×</button>
             </div>
+            <div class="verse-font-controls">
+                <label id="dailyVerseFontSizeLabel" for="dailyVerseFontSize">حجم خط الآية</label>
+                <output id="dailyVerseFontSizeOutput" for="dailyVerseFontSize">70 بكسل</output>
+                <input id="dailyVerseFontSize" class="verse-font-range" type="range" min="34" max="112" step="2" value="70" aria-labelledby="dailyVerseFontSizeLabel">
+                <button id="dailyVerseFontAuto" class="verse-font-auto" type="button" aria-pressed="true">تلقائي</button>
+                <p id="dailyVerseFontHint" class="verse-font-hint">قد يُصغّر الخط تلقائياً ليظهر نص الآية كاملاً.</p>
+            </div>
             <canvas id="dailyVerseCanvas" class="verse-image-canvas" width="1080" height="1080"></canvas>
             <div class="verse-background-options">
-                <button class="verse-background-button" type="button" data-verse-background="sky" aria-pressed="true">سماء وسحاب</button>
-                <button class="verse-background-button" type="button" data-verse-background="sunrise" aria-pressed="false">شروق</button>
-                <button class="verse-background-button" type="button" data-verse-background="trees" aria-pressed="false">أشجار</button>
+                <button class="verse-background-button" type="button" data-verse-background="9" aria-pressed="false">خلفية 9</button>
+                <button class="verse-background-button" type="button" data-verse-background="1" aria-pressed="false">خلفية 1</button>
+                <button class="verse-background-button" type="button" data-verse-background="2" aria-pressed="false">خلفية 2</button>
+                <button class="verse-background-button" type="button" data-verse-background="3" aria-pressed="false">خلفية 3</button>
+                <button class="verse-background-button" type="button" data-verse-background="4" aria-pressed="true">خلفية 4</button>
+                <button class="verse-background-button" type="button" data-verse-background="5" aria-pressed="false">خلفية 5</button>
+                <button class="verse-background-button" type="button" data-verse-background="7" aria-pressed="false">خلفية 7</button>
+                <button class="verse-background-button" type="button" data-verse-background="8" aria-pressed="false">خلفية 8</button>
                 <label class="verse-upload-label">أضف صورتك<input id="dailyVerseBackgroundUpload" type="file" accept="image/*"></label>
             </div>
             <div class="verse-image-actions">
@@ -1161,7 +1187,9 @@ body.english .main-card{
 </footer>
 
 
-<script type="module" src="assets/daily-verse.js?v=20261116-1"></script>
+<script type="module" src="assets/daily-verse.js?v=20261209-6"></script>
+<script src="assets/push-config.js"></script>
+<script type="module" src="assets/live-notifications.bundle.js"></script>
 <script>
 
 const translations = {

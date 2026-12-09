@@ -70,7 +70,8 @@ export function isSydneyDailyVerseTime(date) {
 export function buildDailyVerseMessage(token, verse, day, language, reading = null) {
   const locale = ['ar', 'en', 'es', 'fr'].includes(language) ? language : 'ar';
   const title = reading ? DAILY_READING_TITLE[locale] : DAILY_TITLE[locale];
-  const verseBody = `${verse.text[locale]} — ${verse.names[locale]} ${verse.chapter}:${verse.verse}`;
+  const referenceIsolate = locale === 'ar' ? '\u2067' : '\u2066';
+  const verseBody = `${verse.text[locale]} — ${verse.names[locale]} ${referenceIsolate}${verse.chapter} : ${verse.verse}\u2069`;
   const readingLabel = {
     ar: 'قراءة اليوم',
     en: "Today's reading",

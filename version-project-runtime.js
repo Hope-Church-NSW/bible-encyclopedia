@@ -18,6 +18,7 @@ if (versionedRuntimeSource !== runtimeSource) fs.writeFileSync(runtimePath, vers
 
 for (const file of files) {
     const before = fs.readFileSync(file, 'utf8');
+    const fontScaleOnlyPage = /<body\b[^>]*\bdata-project-font-scale-only="true"/i.test(before);
     const translationBundle = file.replace(/\.html$/, '.json');
     const englishTranslationPath = `assets/project-translations-pages/${translationBundle}`;
     const spanishTranslationPath = `assets/project-translations-pages-es/${translationBundle}`;
@@ -34,6 +35,10 @@ for (const file of files) {
         .replace(/<script(?: defer)? src="assets\/project-header-runtime\.js(?:\?v=[^"']*)?"><\/script>\s*/g, '')
         .replace(/assets\/project-header-runtime\.css(?:\?v=[^"']*)?/g, `assets/project-header-runtime.css?v=${version}`)
         .replace(/(<link rel="stylesheet" href="assets\/project-header-runtime\.css\?v=[^"']+">)/, `${bootstrap}\n$1\n<script defer src="assets/project-header-runtime.js?v=${version}"></script>`);
+
+    if (fontScaleOnlyPage) {
+        after = after.replace(/<\/head>/i, `<script defer src="${runtimePath}?v=${version}"></script>\n</head>`);
+    }
 
     if (after === before) continue;
     fs.writeFileSync(file, after, 'utf8');

@@ -187,6 +187,10 @@
     }[character]));
   }
 
+  function referenceMarkup(value) {
+    return globalThis.formatBibleReferenceMarkup(value);
+  }
+
   function asText(value) {
     if (typeof value === 'string') return value;
     if (Array.isArray(value)) return value.map(asText).filter(Boolean).join(' ');
@@ -249,7 +253,7 @@
   function referenceFromKey(key) {
     const [book, chapter, verse] = String(key).split(':');
     if (!book || !chapter || !verse) return String(key);
-    return `${bookName(book)} ${chapter}:${verse}`;
+    return `${bookName(book)} ${chapter} : ${verse}`;
   }
 
   function bibleHref(key, feature = '') {
@@ -447,7 +451,7 @@
       if (!Array.isArray(verses)) throw new Error('Bible text has an unsupported schema.');
       bibleUnavailable = false;
       verses.forEach((verse) => {
-        const reference = `${bookName(verse.book)} ${verse.chapter}:${verse.verse}`;
+        const reference = `${bookName(verse.book)} ${verse.chapter} : ${verse.verse}`;
         addResult(results, {
           kind: 'bible',
           title: reference,
@@ -472,7 +476,7 @@
       return;
     }
     container.innerHTML = results.map((result) => {
-      const referenceText = result.references ? `<p><strong>${escapeHtml(ui.references)}:</strong> ${escapeHtml(excerpt(result.references, 180))}</p>` : '';
+      const referenceText = result.references ? `<p><strong>${escapeHtml(ui.references)}:</strong> ${referenceMarkup(excerpt(result.references, 180))}</p>` : '';
       const linkLabel = ['bible', 'note', 'bookmark'].includes(result.kind)
         ? ui.viewBible
         : result.kind === 'page' ? ui.viewPage
@@ -482,7 +486,7 @@
         : '';
       const langNote = sourceLanguageNote(result.content);
       return `<article class="result-card">
-        <h3>${escapeHtml(result.title)}</h3>
+        <h3>${referenceMarkup(result.title)}</h3>
         <div class="result-meta"><span class="result-tag">${escapeHtml(sourceLabel(result.kind))}</span>${langNote ? `<span class="result-tag">${escapeHtml(langNote)}</span>` : ''}</div>
         <p>${escapeHtml(excerpt(result.content))}</p>
         ${referenceText}
@@ -561,7 +565,7 @@
     const edgeHtml = connections.map((connection) => {
       const displayed = evidenceDisplay(connection.record);
       const refs = [...new Set(connection.references)].slice(0, 3);
-      const linkHtml = refs.map((reference) => `<a href="${escapeHtml(bibleHref(reference))}">${escapeHtml(referenceFromKey(reference))}</a>`).join(' · ');
+      const linkHtml = refs.map((reference) => `<a href="${escapeHtml(bibleHref(reference))}">${referenceMarkup(referenceFromKey(reference))}</a>`).join(' · ');
       return `<article class="graph-edge">
         <button type="button" data-graph-node="${escapeHtml(connection.record.id)}">${escapeHtml(displayed.title)}</button>
         <p>${escapeHtml(ui.graphRelated)}</p>

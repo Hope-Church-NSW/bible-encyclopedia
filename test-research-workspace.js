@@ -106,6 +106,16 @@ async function main() {
     await page.locator('#globalSearchForm button[type="submit"]').click();
     await page.locator('#searchResults').getByText(/In the beginning God created/).waitFor();
     assert.match(await page.locator('#searchResults a[href*="book=01-gen"]').first().getAttribute('href'), /chapter=1&verse=1/);
+    const citedBibleResult = page.locator('#searchResults .result-card').filter({ has: page.locator('a[href*="book=01-gen"]') }).first();
+    assert.deepEqual(
+      await citedBibleResult.locator('h3 .project-bible-reference > bdi').allTextContents(),
+      ['Genesis', '1 : 1']
+    );
+    assert.equal(await citedBibleResult.locator('h3 .project-bible-reference').getAttribute('dir'), 'ltr');
+    assert.equal(
+      await citedBibleResult.locator('h3 .project-bible-reference').evaluate((element) => getComputedStyle(element).direction),
+      'ltr'
+    );
 
     await page.locator('#globalSearchInput').fill('Personal study insight');
     await page.locator('#globalSearchForm button[type="submit"]').click();

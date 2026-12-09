@@ -38,8 +38,10 @@ const text = {
     denied: 'لم تُمنح صلاحية الإشعارات. يمكنك تفعيلها من إعدادات الجهاز أو المتصفح.',
     failed: 'تعذر تحديث الاشتراك. تحقق من اتصال الإنترنت وحاول مجددًا.',
     live: 'بدأ البث المباشر الآن.',
-    dailyEnable: 'فعّل إشعار آية اليوم اليومي (9 صباحًا بتوقيت سيدني)',
-    dailyDisable: 'إيقاف إشعار آية اليوم اليومي',
+    dailyEnable: '🔔 آية اليوم',
+    dailyDisable: '🔕 إيقاف',
+    dailyEnableLabel: 'فعّل إشعار آية اليوم اليومي (9 صباحًا بتوقيت سيدني)',
+    dailyDisableLabel: 'إيقاف إشعار آية اليوم اليومي',
     dailyReady: 'ستصلك آية اليوم يوميًا الساعة 9 صباحًا بتوقيت سيدني بلغة التطبيق.',
     dailyDisabled: 'إشعارات آية اليوم غير مهيأة بعد.',
     dailyWorking: 'جارٍ تحديث اشتراك آية اليوم…',
@@ -67,8 +69,10 @@ const text = {
     denied: 'Notification permission was not granted. Enable it in your device or browser settings.',
     failed: 'Could not update your subscription. Check your connection and try again.',
     live: 'The church is live now.',
-    dailyEnable: 'Enable daily verse notifications (9:00 AM Sydney time)',
-    dailyDisable: 'Turn off daily verse notifications',
+    dailyEnable: '🔔 Verse',
+    dailyDisable: '🔕 Stop',
+    dailyEnableLabel: 'Enable daily verse notifications (9:00 AM Sydney time)',
+    dailyDisableLabel: 'Turn off daily verse notifications',
     dailyReady: 'You will receive the Verse of the Day daily at 9:00 AM Sydney time in your app language.',
     dailyDisabled: 'Daily verse notifications are not configured yet.',
     dailyWorking: 'Updating daily verse subscription…',
@@ -96,8 +100,10 @@ const text = {
     denied: 'No se concedió permiso para los avisos. Actívalo en la configuración del dispositivo o navegador.',
     failed: 'No se pudo actualizar la suscripción. Comprueba la conexión e inténtalo de nuevo.',
     live: 'La iglesia está transmitiendo en vivo.',
-    dailyEnable: 'Activar avisos diarios del versículo (9:00 a. m., hora de Sídney)',
-    dailyDisable: 'Desactivar avisos diarios del versículo',
+    dailyEnable: '🔔 Versículo',
+    dailyDisable: '🔕 Parar',
+    dailyEnableLabel: 'Activar avisos diarios del versículo (9:00 a. m., hora de Sídney)',
+    dailyDisableLabel: 'Desactivar avisos diarios del versículo',
     dailyReady: 'Recibirás el versículo del día diariamente a las 9:00 a. m., hora de Sídney, en el idioma de la aplicación.',
     dailyDisabled: 'Los avisos diarios del versículo aún no están configurados.',
     dailyWorking: 'Actualizando la suscripción al versículo diario…',
@@ -125,8 +131,10 @@ const text = {
     denied: 'L’autorisation de notification n’a pas été accordée. Activez-la dans les paramètres de l’appareil ou du navigateur.',
     failed: 'Impossible de mettre à jour l’abonnement. Vérifiez la connexion et réessayez.',
     live: 'L’église est en direct.',
-    dailyEnable: 'Activer les notifications du verset quotidien (9 h, heure de Sydney)',
-    dailyDisable: 'Désactiver les notifications du verset quotidien',
+    dailyEnable: '🔔 Verset',
+    dailyDisable: '🔕 Arrêter',
+    dailyEnableLabel: 'Activer les notifications du verset quotidien (9 h, heure de Sydney)',
+    dailyDisableLabel: 'Désactiver les notifications du verset quotidien',
     dailyReady: 'Vous recevrez chaque jour le verset du jour à 9 h, heure de Sydney, dans la langue de l’application.',
     dailyDisabled: 'Les notifications quotidiennes du verset ne sont pas encore configurées.',
     dailyWorking: 'Mise à jour de l’abonnement au verset quotidien…',
@@ -438,9 +446,17 @@ async function syncReadingPlanSubscription() {
   }
 }
 
+function setDailyButtonLabel(enabled) {
+  const label = enabled ? text.dailyDisable : text.dailyEnable;
+  const accessibleLabel = enabled ? text.dailyDisableLabel : text.dailyEnableLabel;
+  dailyButton.textContent = label;
+  dailyButton.setAttribute('aria-label', accessibleLabel);
+  dailyButton.title = accessibleLabel;
+}
+
 function setDailyEnabled(enabled, message = enabled ? text.dailyReady : '') {
   localStorage.setItem(dailyStorageKey, String(enabled));
-  dailyButton.textContent = enabled ? text.dailyDisable : text.dailyEnable;
+  setDailyButtonLabel(enabled);
   dailyStatus.textContent = message;
 }
 
@@ -526,12 +542,12 @@ if (dailyButton) {
 
   if (!isConfigured()) {
     dailyButton.disabled = true;
-    dailyButton.textContent = text.dailyEnable;
+    setDailyButtonLabel(false);
     dailyStatus.textContent = text.dailyDisabled;
   } else {
     dailyButton.disabled = false;
     const enabled = localStorage.getItem(dailyStorageKey) === 'true';
-    dailyButton.textContent = enabled ? text.dailyDisable : text.dailyEnable;
+    setDailyButtonLabel(enabled);
     dailyStatus.textContent = enabled ? text.dailyReady : '';
     if (enabled) {
       getDailyToken(false)

@@ -149,10 +149,10 @@ test('routes localized daily verse payloads to native and web registrations', as
   const webMessage = messages.find(({ message }) => message.token === webToken).message;
   const verse = getDailyVerseForDate(new Date('2026-10-03T22:00:00Z'));
   assert.equal(nativeMessage.notification.title, 'Verse of the Day');
-  assert.equal(nativeMessage.notification.body, `${verse.text.en} — ${verse.names.en} ${verse.chapter}:${verse.verse}`);
+  assert.equal(nativeMessage.notification.body, `${verse.text.en} — ${verse.names.en} \u2066${verse.chapter} : ${verse.verse}\u2069`);
   assert.equal(nativeMessage.data.language, 'en');
   assert.equal(webMessage.webpush.notification.title, 'Verset du jour');
-  assert.equal(webMessage.webpush.notification.body, `${verse.text.fr} — ${verse.names.fr} ${verse.chapter}:${verse.verse}`);
+  assert.equal(webMessage.webpush.notification.body, `${verse.text.fr} — ${verse.names.fr} \u2066${verse.chapter} : ${verse.verse}\u2069`);
   assert.equal(webMessage.data.language, 'fr');
   assert.equal(webMessage.webpush.notification.tag, 'daily-verse-2026-10-04');
   const spanishMessage = messages.find(({ message }) => message.token === spanishToken).message;
@@ -160,6 +160,7 @@ test('routes localized daily verse payloads to native and web registrations', as
   assert.equal(spanishMessage.notification.title, 'Versículo del día');
   assert.equal(spanishMessage.data.language, 'es');
   assert.equal(arabicMessage.notification.title, 'آية اليوم');
+  assert.equal(arabicMessage.notification.body, `${verse.text.ar} — ${verse.names.ar} \u2067${verse.chapter} : ${verse.verse}\u2069`);
   assert.equal(arabicMessage.data.language, 'ar');
 });
 

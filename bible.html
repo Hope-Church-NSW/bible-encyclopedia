@@ -1289,11 +1289,11 @@ body.project-unified-header.project-bible-page .project-header{
 }
 </style>
 <script data-project-language-bootstrap>try{const stored=localStorage.getItem('bibleAppLanguage');const language=['ar','en','es','fr'].includes(stored)?stored:'ar';document.documentElement.lang=language;document.documentElement.dir=language==='ar'?'rtl':'ltr';if(language!=='ar'){document.documentElement.classList.add('project-english-pending');document.documentElement.style.visibility='hidden'}}catch(_){}</script>
-<link rel="preload" href="assets/project-translations-pages/bible.json?v=20261208-7" as="fetch" crossorigin>
-<link rel="preload" href="assets/project-translations-pages-es/bible.json?v=20261208-7" as="fetch" crossorigin>
-<link rel="preload" href="assets/project-translations-pages-fr/bible.json?v=20261208-7" as="fetch" crossorigin>
-<link rel="stylesheet" href="assets/project-header-runtime.css?v=20261208-7">
-<script defer src="assets/project-header-runtime.js?v=20261208-7"></script>
+<link rel="preload" href="assets/project-translations-pages/bible.json?v=20261209-7" as="fetch" crossorigin>
+<link rel="preload" href="assets/project-translations-pages-es/bible.json?v=20261209-7" as="fetch" crossorigin>
+<link rel="preload" href="assets/project-translations-pages-fr/bible.json?v=20261209-7" as="fetch" crossorigin>
+<link rel="stylesheet" href="assets/project-header-runtime.css?v=20261209-7">
+<script defer src="assets/project-header-runtime.js?v=20261209-7"></script>
 <link rel="stylesheet" href="assets/interactive-biblical-map.css">
 </head>
 
@@ -1563,12 +1563,14 @@ function applyReaderPreferences(){
     readerPreferences.size = Math.min(30,Math.max(17,Number(readerPreferences.size) || 21));
     document.body.dataset.readerTheme = readerPreferences.theme;
     document.documentElement.style.setProperty("--reader-font-family",READER_FONTS[readerPreferences.font]);
-    document.documentElement.style.setProperty("--reader-font-size",readerPreferences.size + "px");
-    document.body.style.setProperty("--project-small-size",Math.max(14,readerPreferences.size - 3) + "px");
-    document.body.style.setProperty("--project-body-size",readerPreferences.size + "px");
-    document.body.style.setProperty("--project-subheading-size",Math.min(34,readerPreferences.size + 3) + "px");
-    document.body.style.setProperty("--project-section-size",Math.min(38,readerPreferences.size + 7) + "px");
-    document.body.style.setProperty("--project-title-size",Math.min(48,readerPreferences.size + 15) + "px");
+    document.documentElement.style.setProperty("--reader-font-size","21px");
+    document.body.style.setProperty("--project-small-size","18px");
+    document.body.style.setProperty("--project-body-size","21px");
+    document.body.style.setProperty("--project-subheading-size","24px");
+    document.body.style.setProperty("--project-section-size","28px");
+    document.body.style.setProperty("--project-title-size","36px");
+    document.body.style.setProperty("font-size","21px");
+    if(typeof window.setProjectFontSize === "function") window.setProjectFontSize(readerPreferences.size);
     const font = document.getElementById("readerFontFamily");
     const size = document.getElementById("readerFontSize");
     const output = document.getElementById("readerFontSizeValue");
@@ -1782,7 +1784,7 @@ function renderPersonalNotesResults(){
         <div class="search-results">${entries.map(function(entry){
             const noteText = entry.text || ui("آية محفوظة دون ملاحظة نصية.","Bookmarked verse without a note.","Versículo guardado sin nota.","Verset marqué sans note.");
             return `<button class="personal-note-result" type="button" onclick="openSavedVerse('${entry.key}')">
-                <span class="search-reference">${escapeHTML(entry.reference)}${entry.bookmark ? " ★" : ""}</span>
+                <span class="search-reference">${formatReferenceMarkup(entry.reference)}${entry.bookmark ? " ★" : ""}</span>
                 ${entry.topic ? `<span class="personal-note-topic">${escapeHTML(entry.topic)}</span>` : ""}
                 <span class="personal-note-text">${escapeHTML(noteText)}</span>
             </button>`;
@@ -2189,7 +2191,6 @@ function escapeHTML(value){
 
     return String(value ?? "")
         .replace(/[&<>"']/g,function(char){
-
             return {
 
                 "&":"&amp;",
@@ -2202,6 +2203,10 @@ function escapeHTML(value){
 
         });
 
+}
+
+function formatReferenceMarkup(value){
+    return window.formatBibleReferenceMarkup(value);
 }
 
 function normalizeArabicSearch(value){
@@ -2963,11 +2968,8 @@ function openVerse(book,chapter,verse){
     });
 
 
-    document.getElementById(
-        "modalTitle"
-    ).textContent =
-
-        `${BOOK_NAMES[book] || book} ${chapter}:${verse}`;
+    document.getElementById("modalTitle").innerHTML =
+        formatReferenceMarkup(`${BOOK_NAMES[book] || book} ${chapter}:${verse}`);
 
 
     document.getElementById(
@@ -3455,7 +3457,8 @@ async function openOriginalLanguage(){
     closeVerseFeature();
     const modal = document.getElementById("originalLanguageModal");
     const content = document.getElementById("originalLanguageContent");
-    document.getElementById("originalLanguageTitle").textContent = `${BOOK_NAMES[verse.book] || verse.book} ${verse.chapter}:${verse.verse}`;
+    document.getElementById("originalLanguageTitle").innerHTML =
+        formatReferenceMarkup(`${BOOK_NAMES[verse.book] || verse.book} ${verse.chapter}:${verse.verse}`);
     content.innerHTML = `<p class="language-loading">${ui("جارٍ تحميل النص الأصلي...","Loading original-language text...","Cargando el texto en el idioma original...","Chargement du texte dans la langue originale...")}</p>`;
     modal.classList.add("open");
 
@@ -3618,7 +3621,7 @@ async function showSimilarVerses(){
                     ${group.items.map(item => {
                         const verse = verseLookup.get([item[0],item[1],item[2]].join(":"));
                         if(!verse) return "";
-                        return `<button class="cross-reference" type="button" onclick="openCrossReference('${item[0]}',${item[1]},${item[2]})"><span class="cross-reference-label">${escapeHTML(BOOK_NAMES[item[0]] || item[0])} ${item[1]}:${item[2]}</span><span class="cross-reference-text">${escapeHTML(verse.text)}</span></button>`;
+                        return `<button class="cross-reference" type="button" onclick="openCrossReference('${item[0]}',${item[1]},${item[2]})"><span class="cross-reference-label">${formatReferenceMarkup(`${BOOK_NAMES[item[0]] || item[0]} ${item[1]}:${item[2]}`)}</span><span class="cross-reference-text">${escapeHTML(verse.text)}</span></button>`;
                     }).join("")}
                 </div>
             </section>
@@ -3917,16 +3920,9 @@ function performSearch(){
                         )"
                     >
 
-                        <span class="search-reference">
-
-                            ${escapeHTML(
-                                BOOK_NAMES[v.book] ||
-                                v.book
-                            )}
-
-                            ${v.chapter}:${v.verse}
-
-                        </span>
+                        <span class="search-reference">${formatReferenceMarkup(
+                            `${BOOK_NAMES[v.book] || v.book} ${v.chapter}:${v.verse}`
+                        )}</span>
 
                         ${escapeHTML(v.text)}
 
