@@ -202,8 +202,15 @@ import { getDailyVerseForDate } from './daily-verses.mjs';
             const x = Math.max(canvas.width - width, Math.min(0, canvas.width / 2 - width * focusX));
             const y = (canvas.height - height) / 2;
             context.drawImage(selectedImage, x, y, width, height);
-            const overlay = uploadedImage ? 0.58 : BACKGROUND_OPTIONS[background].overlay;
-            context.fillStyle = `rgba(2,14,28,${overlay})`;
+            const overlay = uploadedImage
+                ? 0.12
+                : Math.min(BACKGROUND_OPTIONS[background].overlay, 0.2);
+            const topShade = context.createLinearGradient(0, 0, 0, canvas.height);
+            topShade.addColorStop(0, `rgba(2,14,28,${Math.min(overlay + 0.08, 0.22)})`);
+            topShade.addColorStop(0.35, 'rgba(2,14,28,0)');
+            topShade.addColorStop(0.7, 'rgba(2,14,28,0)');
+            topShade.addColorStop(1, `rgba(2,14,28,${overlay})`);
+            context.fillStyle = topShade;
             context.fillRect(0, 0, canvas.width, canvas.height);
             drawChurchLogo(context, canvas);
             return;

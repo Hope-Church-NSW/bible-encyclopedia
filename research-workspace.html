@@ -13,10 +13,12 @@
 <script defer src="assets/project-header-runtime.js?v=20261209-7"></script>
 <link rel="stylesheet" href="assets/interactive-biblical-map.css">
     <link rel="stylesheet" href="assets/research-workspace.css">
+    <link rel="stylesheet" href="assets/bible-unified-search.css">
     <script defer src="assets/bible-reading-plan.js"></script>
     <script defer src="assets/open-bible-story-localization.js"></script>
     <script defer src="assets/interactive-biblical-map.js"></script>
     <script defer src="assets/research-workspace.js?v=20261209-3"></script>
+    <script defer src="assets/bible-unified-search.js"></script>
 </head>
 <body>
     <header class="research-topbar">
@@ -40,6 +42,33 @@
         <section class="research-panel active" data-panel="search">
             <h2 data-i18n="searchHeading"></h2>
             <p class="panel-description" data-i18n="searchDescription"></p>
+            <section class="bible-search-shell" aria-labelledby="bibleSearchHeading">
+                <div class="bible-search-heading">
+                    <div>
+                        <p class="bible-search-eyebrow" id="bibleSearchEyebrow"></p>
+                        <h3 id="bibleSearchHeading"></h3>
+                    </div>
+                    <span class="bible-search-offline" id="bibleSearchOffline"></span>
+                </div>
+                <p id="bibleSearchDescription"></p>
+                <form id="bibleUnifiedSearchForm" class="bible-unified-form">
+                    <div class="bible-search-modes" role="tablist" aria-label="Bible search mode">
+                        <button type="button" class="active" role="tab" aria-selected="true" data-bible-search-mode="word"></button>
+                        <button type="button" role="tab" aria-selected="false" data-bible-search-mode="root"></button>
+                        <button type="button" role="tab" aria-selected="false" data-bible-search-mode="strong"></button>
+                        <button type="button" role="tab" aria-selected="false" data-bible-search-mode="grammar"></button>
+                    </div>
+                    <div class="bible-search-row">
+                        <label class="visually-hidden" for="bibleUnifiedSearchInput" id="bibleSearchInputLabel"></label>
+                        <input id="bibleUnifiedSearchInput" type="search" autocomplete="off">
+                        <select id="bibleSearchTranslation" aria-label="Bible translation"></select>
+                        <button type="submit" class="primary-button" id="bibleSearchSubmit"></button>
+                    </div>
+                    <p class="bible-search-mode-help" id="bibleSearchModeHelp"></p>
+                </form>
+                <p id="bibleUnifiedSearchStatus" class="status-message" role="status" aria-live="polite"></p>
+                <div id="bibleUnifiedSearchResults" class="bible-search-results"></div>
+            </section>
             <form id="globalSearchForm" class="search-form">
                 <label for="globalSearchInput" data-i18n="searchLabel"></label>
                 <div class="search-row">
@@ -120,5 +149,15 @@
             </form>
         </section>
     </main>
+    <dialog id="bibleStudyDialog" class="bible-study-dialog" aria-labelledby="bibleStudyTitle">
+        <div class="bible-study-header">
+            <div>
+                <p id="bibleStudyKicker"></p>
+                <h2 id="bibleStudyTitle"></h2>
+            </div>
+            <button type="button" class="bible-study-close" id="bibleStudyClose" aria-label="Close">×</button>
+        </div>
+        <div id="bibleStudyContent" class="bible-study-content"></div>
+    </dialog>
 </body>
 </html>

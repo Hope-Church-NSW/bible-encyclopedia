@@ -11,6 +11,11 @@ execFileSync(process.execPath, [path.join(root, 'build-research-index.js')], {
   stdio: 'inherit'
 });
 
+execFileSync(process.execPath, [path.join(root, 'build-bible-search-index.js')], {
+  cwd: root,
+  stdio: 'inherit'
+});
+
 execFileSync(process.execPath, [path.join(root, 'build-offline-assets.js')], {
   cwd: root,
   stdio: 'inherit'

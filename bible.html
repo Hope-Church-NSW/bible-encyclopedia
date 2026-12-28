@@ -555,6 +555,46 @@ main{
     background:var(--panel2);
 }
 
+.indexed-bible-word{
+border-radius:4px;
+cursor:help;
+transition:background .14s ease,color .14s ease;
+}
+
+.indexed-bible-word:hover,
+.indexed-bible-word:focus-visible{
+color:var(--gold2);
+background:rgba(212,175,55,.15);
+outline:1px solid rgba(212,175,55,.5);
+}
+
+.bible-word-popover{
+position:fixed;
+z-index:200;
+display:grid;
+gap:11px;
+width:min(390px,calc(100vw - 24px));
+padding:16px;
+border:1px solid rgba(225,189,79,.5);
+border-radius:12px;
+color:var(--white);
+background:rgba(4,20,35,.98);
+box-shadow:0 20px 60px rgba(0,0,0,.55);
+direction:inherit;
+}
+
+.bible-word-popover[hidden]{display:none;}
+.bible-word-popover[data-pinned="false"]{pointer-events:auto;}
+.bible-word-popover-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.bible-word-popover h3{margin:0;color:var(--gold2);font-size:24px;}
+.bible-word-popover-count{color:var(--muted);font-size:13px;}
+.bible-word-popover-close{width:32px;height:32px;border:1px solid var(--line);border-radius:50%;color:var(--white);background:transparent;cursor:pointer;}
+.bible-word-popover-note{margin:0;color:var(--muted);font-size:13px;line-height:1.7;}
+.bible-word-popover-references{display:flex;flex-wrap:wrap;gap:6px;}
+.bible-word-reference{padding:5px 8px;border:1px solid var(--line);border-radius:999px;color:var(--gold2);background:transparent;font:inherit;cursor:pointer;}
+.bible-word-popover-actions{display:flex;flex-wrap:wrap;gap:8px;}
+.bible-word-popover-actions a,.bible-word-popover-actions button{padding:8px 10px;border:1px solid var(--line);border-radius:8px;color:var(--white);background:var(--panel2);font:inherit;text-decoration:none;cursor:pointer;}
+
 .verse[data-highlight="yellow"]:hover{background:#ffe66d;}
 .verse[data-highlight="green"]:hover{background:#7cff6b;}
 .verse[data-highlight="blue"]:hover{background:#69b7ff;}
@@ -1294,6 +1334,7 @@ body.project-unified-header.project-bible-page .project-header{
 <link rel="preload" href="assets/project-translations-pages-fr/bible.json?v=20261209-7" as="fetch" crossorigin>
 <link rel="stylesheet" href="assets/project-header-runtime.css?v=20261209-7">
 <script defer src="assets/project-header-runtime.js?v=20261209-7"></script>
+<script defer src="assets/bible-word-index.js"></script>
 <link rel="stylesheet" href="assets/interactive-biblical-map.css">
 </head>
 
@@ -1741,6 +1782,7 @@ function openPersonalNotes(){
             </div>
         </section>
     `;
+
     const searchInput = document.getElementById("personalNotesSearch");
     searchInput.addEventListener("input",renderPersonalNotesResults);
     searchInput.addEventListener("keydown",function(event){
@@ -2042,6 +2084,8 @@ const FRENCH_BOOK_NAMES = {
 if(FRENCH_MODE){
     Object.assign(BOOK_NAMES, FRENCH_BOOK_NAMES);
 }
+
+globalThis.HOPE_BIBLE_BOOK_NAMES = BOOK_NAMES;
 
 
 /* =========================================================
@@ -2775,9 +2819,13 @@ function openChapter(bookId,chapter){
             </div>
 
         </section>
-
     `;
 
+    if(typeof globalThis.enhanceBibleWords === "function"){
+        rows.forEach(function(verse){
+            globalThis.enhanceBibleWords(document.getElementById("verse-" + verse.verse),verse);
+        });
+    }
 
     updateNavigation();
     showBibleHomeButton(true);
@@ -2983,6 +3031,10 @@ function openVerse(book,chapter,verse){
         ${escapeHTML(found.text)}
 
     `;
+
+    if(typeof globalThis.enhanceBibleWords === "function"){
+        globalThis.enhanceBibleWords(document.getElementById("modalVerse"),found);
+    }
 
     const highlight = verseHighlights[verseStorageKey(found)] || "";
     document.getElementById("modalVerse").dataset.highlight = highlight;

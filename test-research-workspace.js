@@ -71,11 +71,15 @@ async function main() {
     const page = await context.newPage();
     const pageErrors = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error') pageErrors.push(message.text());
+    });
     const address = server.address();
     const baseUrl = `http://127.0.0.1:${address.port}`;
 
     await page.goto(`${baseUrl}/research-workspace.html`);
     await page.locator('#searchStatus').getByText('Local indexes are ready.').waitFor({ timeout: 30000 });
+    await page.locator('#bibleUnifiedSearchStatus').getByText('Ready to search Bible texts and original-language data.').waitFor({ timeout: 30000 });
     assert.equal(await page.locator('h1').textContent(), 'Bible Research Workspace');
     assert.equal(await page.locator('.project-home-return').getAttribute('href'), 'index.html?home=1');
     assert.equal(await page.locator('.project-studies-return').getAttribute('href'), 'studies.html');
@@ -116,6 +120,49 @@ async function main() {
       await citedBibleResult.locator('h3 .project-bible-reference').evaluate((element) => getComputedStyle(element).direction),
       'ltr'
     );
+
+    await page.locator('#bibleUnifiedSearchInput').fill('love');
+    await page.locator('#bibleUnifiedSearchForm button[type="submit"]').click();
+    await page.waitForFunction(() => document.getElementById('bibleUnifiedSearchStatus').textContent !== 'Preparing local Bible indexes…', { timeout: 30000 });
+    assert.notEqual(
+      await page.locator('#bibleUnifiedSearchStatus').textContent(),
+      'The local index could not be loaded. Check the browser log.',
+      `Browser errors: ${pageErrors.join('; ')}`
+    );
+    await page.locator('#bibleUnifiedSearchResults .bible-result-card').first().waitFor({
+      timeout: 30000
+    });
+    assert.ok(await page.locator('#bibleUnifiedSearchResults .bible-result-card').count() > 100, 'word search should return all local verse matches');
+
+    await page.locator('[data-bible-search-mode="strong"]').click();
+    await page.locator('#bibleUnifiedSearchInput').fill('G26');
+    await page.locator('#bibleUnifiedSearchForm button[type="submit"]').click();
+    await page.locator('#bibleUnifiedSearchResults .bible-result-card').first().waitFor({ timeout: 30000 });
+    assert.match(await page.locator('#bibleUnifiedSearchResults').textContent(), /G0026/);
+    await page.locator('#bibleUnifiedSearchResults .bible-result-card button').first().click();
+    await page.locator('#bibleStudyDialog[open]').waitFor();
+    await page.locator('#bibleStudyContent').getByText('Translation comparison', { exact: true }).waitFor({ timeout: 30000 });
+    await page.locator('#bibleStudyContent .bible-word-card').first().waitFor({ timeout: 30000 });
+    assert.ok(await page.locator('#bibleStudyContent .bible-translation-card').count() >= 4);
+    assert.ok(await page.locator('#bibleStudyContent .occurrence-link').count() > 100);
+    await page.locator('#bibleStudyClose').click();
+
+    await page.locator('[data-bible-search-mode="grammar"]').click();
+    await page.locator('#bibleUnifiedSearchInput').fill('V-IAI-3S');
+    await page.locator('#bibleUnifiedSearchForm button[type="submit"]').click();
+    await page.locator('#bibleUnifiedSearchResults .bible-result-card').first().waitFor({ timeout: 30000 });
+    assert.match(await page.locator('#bibleUnifiedSearchResults').textContent(), /V-IAI-3S/);
+
+    await page.locator('[data-bible-search-mode="root"]').click();
+    const translationOptions = await page.locator('#bibleSearchTranslation option').evaluateAll((options) =>
+      options.map((option) => ({ value: option.value, text: option.textContent }))
+    );
+    const arabicOption = translationOptions.find((option) => /Arabic|العربية/.test(option.text));
+    assert.ok(arabicOption, `Arabic translation option should exist: ${JSON.stringify(translationOptions)}`);
+    await page.locator('#bibleSearchTranslation').selectOption(arabicOption.value);
+    await page.locator('#bibleUnifiedSearchInput').fill('خلص');
+    await page.locator('#bibleUnifiedSearchForm button[type="submit"]').click();
+    await page.locator('#bibleUnifiedSearchResults .bible-result-card').first().waitFor({ timeout: 30000 });
 
     await page.locator('#globalSearchInput').fill('Personal study insight');
     await page.locator('#globalSearchForm button[type="submit"]').click();
@@ -176,6 +223,45 @@ async function main() {
       await verseLink.waitFor({ timeout: 30000 });
       assert.match(await verseLink.getAttribute('href'), /chapter=1&verse=1/);
     }
+
+    await page.goto(`${baseUrl}/bible.html?testament=new&book=41-Mark&chapter=12`);
+    const indexedWord = page.locator('.indexed-bible-word').first();
+    await indexedWord.waitFor({ timeout: 30000 });
+    await indexedWord.dispatchEvent('click');
+    const popover = page.locator('.bible-word-popover');
+    await popover.waitFor({ state: 'attached' });
+    assert.equal(await popover.getAttribute('hidden'), null, 'the word popover should be open after a click');
+    const popoverBounds = await popover.boundingBox();
+    assert.ok(popoverBounds && popoverBounds.width > 0 && popoverBounds.height > 0, 'the word popover should have visible bounds');
+    assert.equal(await page.locator('#verseModal.open').count(), 0, 'clicking a word should not open the verse modal');
+    const fixedWord = await page.locator('.bible-word-popover h3').textContent();
+    await page.locator('.bible-word-popover .bible-word-reference').first().hover({ force: true });
+    await page.waitForTimeout(350);
+    assert.equal(
+      await page.locator('.bible-word-popover h3').textContent(),
+      fixedWord,
+      'the open word popover should remain fixed while moving through its references'
+    );
+    assert.match(
+      await page.locator('.bible-word-popover .bible-word-popover-count').textContent(),
+      /مرة/,
+      'the word popover should show the indexed occurrence count'
+    );
+    assert.match(
+      await page.locator('.bible-word-popover-actions a').first().getAttribute('href'),
+      /research-workspace\.html\?q=/
+    );
+    const firstReference = page.locator('.bible-word-popover [data-reference]').first();
+    const reference = await firstReference.getAttribute('data-reference');
+    const referenceText = await firstReference.textContent();
+    assert.doesNotMatch(referenceText, /^\d{2}-/, 'reference labels should use localized book names');
+    await firstReference.click();
+    await page.waitForURL((url) => {
+      const [book, chapter, verse] = reference.split(':');
+      return url.searchParams.get('book') === book &&
+        url.searchParams.get('chapter') === chapter &&
+        url.searchParams.get('verse') === verse;
+    });
 
     await page.setViewportSize({ width: 390, height: 844 });
     const dimensions = await page.evaluate(() => ({
