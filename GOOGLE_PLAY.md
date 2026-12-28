@@ -40,9 +40,9 @@ those values need to be rechecked.
 The signed bundle is created at
 `android/app/build/outputs/bundle/release/app-release.aab`.
 
-The latest observed Play production versionCode is 18 (checked 8 December 2026),
-and the latest App Store Connect TestFlight build is 31 (checked 9 December
-2026). The candidates Android versionCode 19 and iOS version 1.9.4/build 32 are
+The latest observed Play production versionCode is 20 (checked 28 December 2026),
+and the latest App Store Connect TestFlight build is 33 (checked 28 December
+2026). The candidates Android versionCode 21 and iOS version 1.9.4/build 34 are
 recorded in `release-versions.json`; release checks require each candidate to
 exceed its corresponding recorded store build. Recheck both consoles and update
 `latestKnownBuilds` and `storeVersionsCheckedAt` before preparing a later
