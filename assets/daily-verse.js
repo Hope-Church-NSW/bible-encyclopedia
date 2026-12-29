@@ -195,11 +195,23 @@ import { getDailyVerseForDate } from './daily-verses.mjs';
     function drawBackground(context, canvas) {
         const selectedImage = uploadedImage || backgroundImages[background];
         if (selectedImage && selectedImage.complete && selectedImage.naturalWidth) {
-            const scale = Math.max(canvas.width / selectedImage.naturalWidth, canvas.height / selectedImage.naturalHeight);
-            const width = selectedImage.naturalWidth * scale;
-            const height = selectedImage.naturalHeight * scale;
-            const focusX = uploadedImage ? 0.5 : BACKGROUND_OPTIONS[background].focusX;
-            const x = Math.max(canvas.width - width, Math.min(0, canvas.width / 2 - width * focusX));
+            const coverScale = Math.max(canvas.width / selectedImage.naturalWidth, canvas.height / selectedImage.naturalHeight);
+            const coverWidth = selectedImage.naturalWidth * coverScale;
+            const coverHeight = selectedImage.naturalHeight * coverScale;
+            const imageX = (canvas.width - coverWidth) / 2;
+            const imageY = (canvas.height - coverHeight) / 2;
+            context.save();
+            context.filter = 'blur(26px)';
+            context.drawImage(selectedImage, imageX - 32, imageY - 32, coverWidth + 64, coverHeight + 64);
+            context.restore();
+
+            context.fillStyle = 'rgba(2,14,28,.28)';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+
+            const containScale = Math.min(canvas.width / selectedImage.naturalWidth, canvas.height / selectedImage.naturalHeight);
+            const width = selectedImage.naturalWidth * containScale;
+            const height = selectedImage.naturalHeight * containScale;
+            const x = (canvas.width - width) / 2;
             const y = (canvas.height - height) / 2;
             context.drawImage(selectedImage, x, y, width, height);
             const overlay = uploadedImage

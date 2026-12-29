@@ -269,6 +269,23 @@ async function main() {
       viewportWidth: document.documentElement.clientWidth
     }));
     assert.ok(dimensions.documentWidth <= dimensions.viewportWidth, 'the workspace should fit a phone viewport');
+
+    const touchContext = await browser.newContext({
+      serviceWorkers: 'block',
+      hasTouch: true,
+      isMobile: true,
+      viewport: { width: 390, height: 844 }
+    });
+    await touchContext.addInitScript(() => localStorage.setItem('bibleAppLanguage', 'ar'));
+    const touchPage = await touchContext.newPage();
+    await touchPage.goto(`${baseUrl}/bible.html?testament=new&book=41-Mark&chapter=12`);
+    const touchWord = touchPage.locator('.indexed-bible-word').first();
+    await touchWord.waitFor({ timeout: 30000 });
+    await touchWord.tap();
+    await touchPage.locator('.bible-word-popover').waitFor({ state: 'visible' });
+    assert.equal(await touchPage.locator('#verseModal.open').count(), 0, 'tapping a word should not open the verse modal');
+    await touchContext.close();
+
     assert.deepEqual(pageErrors, [], `Unexpected browser errors: ${pageErrors.join('; ')}`);
     await encyclopediaPage.close();
     await context.close();

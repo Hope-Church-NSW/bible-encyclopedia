@@ -47,6 +47,8 @@
   let popover;
   let activeElement;
   let hoverTimer;
+  let touchStart;
+  let suppressClickUntil = 0;
 
   function normalize(value) {
     return String(value || '')
@@ -194,6 +196,11 @@
     if (word) showPopover(word, false);
   });
   document.addEventListener('click', (event) => {
+    if (Date.now() < suppressClickUntil) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const word = event.target.closest?.('.indexed-bible-word');
     if (word) {
       clearTimeout(hoverTimer);
@@ -204,6 +211,25 @@
     }
     if (popover && !popover.contains(event.target)) closePopover();
   }, true);
+  document.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'touch') return;
+    const word = event.target.closest?.('.indexed-bible-word');
+    if (word) touchStart = { word, x: event.clientX, y: event.clientY };
+  }, { capture: true, passive: true });
+  document.addEventListener('pointerup', (event) => {
+    if (event.pointerType !== 'touch' || !touchStart) return;
+    const moved = Math.hypot(event.clientX - touchStart.x, event.clientY - touchStart.y);
+    const word = touchStart.word;
+    touchStart = null;
+    if (moved > 10 || !word.isConnected) return;
+    suppressClickUntil = Date.now() + 450;
+    event.preventDefault();
+    event.stopPropagation();
+    showPopover(word, true);
+  }, { capture: true, passive: false });
+  document.addEventListener('pointercancel', () => {
+    touchStart = null;
+  }, { capture: true, passive: true });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') closePopover();
   });
